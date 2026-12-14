@@ -21,7 +21,7 @@ import { keyframes } from '@emotion/react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaCheckCircle, FaPlay, FaCheck, FaStopwatch, FaPlayCircle, FaInfoCircle } from 'react-icons/fa';
 import ExerciseDetailsDialog from './ExerciseDetailsDialog';
-import SetExtras from './SetExtras';
+import CompleteSetButton from './CompleteSetButton';
 import EditSetSheet from './EditSetSheet';
 import { useWeightUnit } from '../store/unitsStore';
 import { displayWeight } from '../utils/units';
@@ -132,6 +132,7 @@ interface ExerciseProgressProps {
   /** Weighted exercises: the next set's weight, and how to change it. */
   weight?: {
     nextKg: number | undefined;
+    lastKg?: number;
     hint?: string;
     suggestionKg?: number;
     onChange: (weightKg: number | undefined) => void;
@@ -261,13 +262,6 @@ const ExerciseProgress: React.FC<ExerciseProgressProps> = ({
 
   const handleNext = handleStart;
 
-  const extras = (
-    <SetExtras
-      unit={unit}
-      weight={weight && isActive ? { ...weight, hint: undefined, suggestionKg: undefined } : weight}
-      reps={exercise.reps && !exercise.duration ? { value: repsDone, planned: exercise.reps, onChange: setRepsDone } : undefined}
-    />
-  );
   const restTimeElapsed = restStartedAt ? Math.max(0, Math.floor((now - restStartedAt) / 1000)) : 0;
 
   const progress = timer?.progress ?? 0;
@@ -434,7 +428,6 @@ const ExerciseProgress: React.FC<ExerciseProgressProps> = ({
               >
                 Rest Time: {formatSeconds(restTimeElapsed)}
               </Text>
-              {extras}
               <Button 
                 colorScheme="cyan"
                 size="lg"
@@ -490,8 +483,6 @@ const ExerciseProgress: React.FC<ExerciseProgressProps> = ({
               </CircularProgress>
             </Box>
 
-            {extras}
-
             {!isActive ? (
               <Button 
                 colorScheme="cyan"
@@ -503,15 +494,13 @@ const ExerciseProgress: React.FC<ExerciseProgressProps> = ({
                 Start Set {currentSet + 1}
               </Button>
             ) : (
-              <Button 
-                colorScheme="green"
-                size="lg"
-                width="100%"
-                onClick={handleComplete}
-                leftIcon={<FaCheckCircle />}
-              >
-                {exercise.duration ? 'End Set Early' : `Complete ${repsDone} Reps`}
-              </Button>
+              <CompleteSetButton
+                timed={!!exercise.duration}
+                unit={unit}
+                onComplete={handleComplete}
+                reps={exercise.reps && !exercise.duration ? { value: repsDone, planned: exercise.reps, onChange: setRepsDone } : undefined}
+                weight={weight ? { ...weight, kg: weight.nextKg } : undefined}
+              />
             )}
           </VStack>
         )}

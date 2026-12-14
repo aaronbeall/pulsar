@@ -18,7 +18,7 @@ import { DayOfWeek, Routine, Workout, WorkoutExercise } from '../models/types';
 import { useExercises, usePulsarStore, useRoutines, useWorkouts } from '../store/pulsarStore';
 import { generateRandomName } from '../utils/nameUtils';
 import { completeSet, editSet, startSet } from '../utils/setProgress';
-import { describeSession, getNextSetWeightKg, getPreviousSession, suggestHeavierKg } from '../utils/liftStats';
+import { describeSession, getLiftSets, getNextSetWeightKg, getPreviousSession, suggestHeavierKg } from '../utils/liftStats';
 import { isWeightedExercise } from '../utils/weightedExercise';
 import { useWeightUnit } from '../store/unitsStore';
 import { getWorkoutTiming } from '../utils/workoutTiming';
@@ -339,10 +339,13 @@ export const WorkoutSession: React.FC = () => {
     ? getPreviousSession(currentExercise.exerciseId, workouts, workout.id)
     : undefined;
   const weightProps = currentExercise && currentWeighted ? {
-    nextKg: getNextSetWeightKg(currentExercise, previousLift?.sets[previousLift.sets.length - 1].weightKg),
+    // No default: a weight shows only once it's set in this workout (then it carries to the
+    // next sets). Last session's weight is offered in the options, not pre-filled.
+    nextKg: getNextSetWeightKg(currentExercise, undefined),
+    lastKg: previousLift?.sets[previousLift.sets.length - 1].weightKg,
     hint: previousLift ? `Last time ${describeSession(previousLift, weightUnit)}` : undefined,
-    // Offer a step up only before the first set, while the weight is still last time's.
-    suggestionKg: currentSetIndex === 0 && currentExercise.weightKg === undefined
+    // Offer a step up until a weight is set or logged in this workout.
+    suggestionKg: currentExercise.weightKg === undefined && !getLiftSets(currentExercise).length
       ? suggestHeavierKg(previousLift, currentExercise, weightUnit)
       : undefined,
     onChange: (kg: number | undefined) => updateExerciseAt(currentExerciseIndex, ex => ({ ...ex, weightKg: kg ?? 0 })),
