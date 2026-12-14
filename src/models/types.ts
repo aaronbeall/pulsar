@@ -68,6 +68,8 @@ export interface RoutineChange {
     description?: string;
   };
   decisions?: Partial<Record<RoutineChangeItemKey, RoutineChangeDecision>>;
+  /** Who suggested it: Pulsar AI (the default) or the rule-based Pulsar Planner. */
+  source?: 'ai' | 'planner';
 }
 
 // An entry in a routine's change history (shown in the Activity timeline): an edit saved by
@@ -75,7 +77,7 @@ export interface RoutineChange {
 export interface RoutineRevision {
   id: string;
   date: number;
-  source: 'ai' | 'manual';
+  source: 'ai' | 'planner' | 'manual';
   summary: string;
   changeId?: string; // for 'ai' revisions, the RoutineChange the accepted items came from
 }
@@ -102,6 +104,8 @@ export interface Routine {
   liked?: boolean;
   disliked?: boolean;
   favorite?: boolean;
+  /** When the user last acted on (or dismissed) an offer to adjust it from workout feedback. */
+  feedbackHandledAt?: number;
 }
 
 export interface ScheduledExercise {
@@ -122,8 +126,16 @@ export interface Workout {
   liked?: boolean;
   disliked?: boolean;
   favorite?: boolean;
+  /** How the finished workout felt, from the "How was it?" card. */
+  effort?: WorkoutEffort;
+  /** How its length felt. */
+  lengthFeel?: WorkoutLengthFeel;
+  /** A note the user left about it. */
   feedback?: string;
 }
+
+export type WorkoutEffort = 'easy' | 'right' | 'hard';
+export type WorkoutLengthFeel = 'short' | 'right' | 'long';
 
 export interface WorkoutExercise extends ScheduledExercise {
   // Weight (kg) for the next set of a weighted exercise, once the person set or changed it.

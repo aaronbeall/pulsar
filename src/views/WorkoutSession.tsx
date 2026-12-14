@@ -1,12 +1,14 @@
-import { AlertDialog, AlertDialogBody, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogOverlay, Box, Breadcrumb, BreadcrumbItem, BreadcrumbLink, Button, Flex, Heading, SlideFade, Spinner, Text, useColorModeValue, useToast, VStack } from '@chakra-ui/react';
+import { AlertDialog, AlertDialogBody, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogOverlay, Box, Breadcrumb, BreadcrumbItem, BreadcrumbLink, Button, Flex, Heading, IconButton, SlideFade, Spinner, Text, useColorModeValue, useToast, VStack } from '@chakra-ui/react';
 import { keyframes } from '@emotion/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useMutation } from '@tanstack/react-query';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FaFlagCheckered, FaInfoCircle, FaTimesCircle } from 'react-icons/fa';
+import { FaFlagCheckered, FaInfoCircle, FaShareAlt, FaTimesCircle } from 'react-icons/fa';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { v4 as uuidv4 } from 'uuid';
 import { CongratulatoryInterstitial } from '../components/CongratulatoryInterstitial';
+import { useShareSheet } from '../components/ShareSheet';
+import { getStreakNudge } from '../services/share/cards';
 import { useUrlModal } from '../hooks/useUrlModal';
 import ExerciseProgress from '../components/ExerciseProgress';
 import TimeElapsed from '../components/TimeElapsed';
@@ -24,6 +26,9 @@ import { findExercisesForDay, findWorkoutForDay, getStreakInfo, getTodayDayOfWee
 import { formatSessionName } from '../utils/sessionName';
 import ActivitySummaryCard from '../components/ActivitySummaryCard';
 import NewBestsCard from '../components/NewBestsCard';
+import WorkoutFeedbackCard from '../components/WorkoutFeedbackCard';
+import RoutineAdjustOffer from '../components/RoutineAdjustOffer';
+import { detectRoutineTrend } from '../utils/routineFeedback';
 
 export const WorkoutSession: React.FC = () => {
   const { sessionId } = useParams();
@@ -35,12 +40,14 @@ export const WorkoutSession: React.FC = () => {
   const [weightUnit] = useWeightUnit();
   const addWorkout = usePulsarStore(s => s.addWorkout);
   const updateWorkout = usePulsarStore(s => s.updateWorkout);
+  const feedbackSave = useRef<Promise<void>>(Promise.resolve());
   const [workout, setWorkout] = useState<Workout | null>(null);
   const [routine, setRoutine] = useState<Routine | null>(null);
   const [selectedExerciseIndex, setSelectedExerciseIndex] = useState<number | null>(null);
   // The finish confirmation and the celebration live in the URL so Back closes them.
   const finishDialog = useUrlModal('finish');
   const celebration = useUrlModal('celebrate');
+  const shareSheet = useShareSheet();
   const finishCancelRef = useRef<HTMLButtonElement>(null);
   const toast = useToast();
 
@@ -262,6 +269,19 @@ export const WorkoutSession: React.FC = () => {
       ? (streakInfo.streak === 1 ? 'start' : 'continue')
       : 'none';
 
+  // Whether the celebration offers the streak card: a milestone, or the day the best is passed.
+  const streakNudge = useMemo(() => {
+    if (!workout?.completedAt || !streakCount) return null;
+    const previousBest = getStreakInfo(workouts.filter(w => w.id !== workout.id), routines).best;
+    return getStreakNudge(streakCount, previousBest);
+  }, [workout?.completedAt, workout?.id, streakCount, workouts, routines]);
+
+  // Recent workouts on this routine keep feeling too hard, easy, long or short: offer to adjust it.
+  const adjustTrend = useMemo(
+    () => (routine && workout?.completedAt ? detectRoutineTrend(routine, workouts) : null),
+    [routine, workout?.completedAt, workouts]
+  );
+
   // showFinishedAlert is now derived from workout.completedAt
   const showFinishedAlert = !!(workout && workout.completedAt);
 
@@ -340,6 +360,9 @@ export const WorkoutSession: React.FC = () => {
     const completedExercises = workout.exercises.filter(ex => ex.completedAt).length;
     return (
       <CongratulatoryInterstitial
+        onShare={() => shareSheet.openShare('workout', workout.id)}
+        streakNudge={streakNudge}
+        onShareStreak={() => shareSheet.openShare('streak', workout.id)}
         streak={streakCount}
         streakType={streakType}
         isPerfect={!!isPerfect}
@@ -354,7 +377,8 @@ export const WorkoutSession: React.FC = () => {
 
   return (
     <Flex direction="column" width="100%">
-      {isRoutineUpdated && (
+      {/* A finished workout keeps what was done; only one in progress can restart on the new routine. */}
+      {isRoutineUpdated && !workout.completedAt && (
         <RoutineUpdatedBanner onRestart={handleRestartToRoutine} />
       )}
       <AnimatePresence>
@@ -366,7 +390,7 @@ export const WorkoutSession: React.FC = () => {
             transition={{ duration: 0.6, type: 'spring', bounce: 0.4 }}
             style={{ width: '100%' }}
           >
-            <WorkoutFinishedBanner streak={streakCount} streakType={streakType} />
+            <WorkoutFinishedBanner streak={streakCount} streakType={streakType} onShare={() => shareSheet.openShare('workout', workout.id)} />
             <NewBestsCard workout={workout} workouts={workouts} exercises={exercises} />
             <Box mb={4}>
               <ActivitySummaryCard workouts={workouts} routines={routines} title="Your activity" to="/activity" cta="See activity" />
@@ -493,12 +517,32 @@ export const WorkoutSession: React.FC = () => {
         {workout.completedAt && workout.exercises.some(ex => !ex.completedAt) && (
           <IncompleteWorkoutBanner routineId={routine.id} />
         )}
+        {workout.completedAt && (
+          <WorkoutFeedbackCard
+            key={workout.id}
+            workout={workout}
+            onChange={async feedback => {
+              // Serialize field updates so a note and a rating cannot overwrite each other,
+              // even if the previous IndexedDB write is still pending.
+              const save = async () => {
+                const latest = usePulsarStore.getState().workouts.find(w => w.id === workout.id);
+                if (!latest) return;
+                const updated = { ...latest, ...feedback };
+                setWorkout(updated);
+                await updateWorkout(updated);
+              };
+              feedbackSave.current = feedbackSave.current.then(save, save);
+              await feedbackSave.current;
+            }}
+          />
+        )}
+        {workout.completedAt && adjustTrend && <RoutineAdjustOffer routine={routine} trend={adjustTrend} />}
       </VStack>
     </Flex>
   );
 };
 
-const WorkoutFinishedBanner: React.FC<{ streak: number; streakType: 'none' | 'start' | 'continue' }> = ({ streak, streakType }) => {
+const WorkoutFinishedBanner: React.FC<{ streak: number; streakType: 'none' | 'start' | 'continue'; onShare: () => void }> = ({ streak, streakType, onShare }) => {
   const [prevStreak, setPrevStreak] = useState<number | null>(null);
   const [countStep, setCountStep] = useState<'none' | 'prev-in' | 'count-transition' | 'done'>('none');
   const [showFlame, setShowFlame] = useState(false);
@@ -710,6 +754,20 @@ const WorkoutFinishedBanner: React.FC<{ streak: number; streakType: 'none' | 'st
                 </Flex>
               )}
             </Flex>
+            <IconButton
+              aria-label="Share this workout"
+              icon={<FaShareAlt />}
+              onClick={onShare}
+              isRound
+              size="lg"
+              variant="outline"
+              color="white"
+              borderColor="whiteAlpha.500"
+              _hover={{ bg: 'whiteAlpha.200' }}
+              flexShrink={0}
+              ml={3}
+              data-testid="finished-share"
+            />
           </Flex>
         </Box>
       </Flex>

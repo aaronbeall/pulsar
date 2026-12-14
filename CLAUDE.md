@@ -36,8 +36,17 @@ at best. All design and layout work going forward must be mobile-first-friendly:
   `hooks/useAIGate.tsx`'s `requireAI(action, { kind: 'plan' | 'edit', ... })`, which shows
   `components/AIAccessDialog.tsx` (sign in for the free allowance, the subscription, or a
   key) and then continues the action. The no-AI alternative for routine creation is the
-  keyword template search (`services/templateSearch.ts`). Don't reintroduce a fake "AI"
-  fallback. Allowances and prices live in `worker/ai/plans.ts`.
+  rule-based planner (`services/routinePlanner/`: `parseAnswers` reads the free-text answers
+  into a Profile, handling negation like "not Thursday"; `planRoutine` assembles a week from
+  it), shown as the editable "Your plan" screen (`components/RoutinePlanBuilder.tsx`), with
+  the keyword template search (`services/templateSearch.ts`) as "Ready-made routines". Both
+  builders learn from the user (`utils/learnedPreferences.ts`: liked, disliked and often-skipped
+  exercises, usual days and workout length, and how recent workouts felt from the "How was it?"
+  card; routine ratings and workout notes go to the AI only), as soft preferences that what the user asks for
+  always overrides; the AI gets them through `describePreferences` in `prompts.ts`. When a
+  routine's rated workouts keep feeling off, the finished workout offers to adjust it (Pulsar AI
+  first, the Planner's rule-based change as the fallback). See `PLANNER.md` for all of it. Don't
+  reintroduce a fake "AI" fallback. Allowances and prices live in `worker/ai/plans.ts`.
 - **Never put a real API key behind a `VITE_`-prefixed env var again.** The existing
   Google CSE key is already public in the client bundle (acceptable for a free-tier image
   search) — that pattern must not be reused for an LLM key or anything metered/abusable.
@@ -70,6 +79,12 @@ at best. All design and layout work going forward must be mobile-first-friendly:
   person's switch, else catalog/equipment/name). Sessions, bests, suggestions and summaries
   are pure functions in `utils/liftStats.ts`; build lift features on those. Weight inputs stay
   quiet and optional: nothing about a set should ever require a weight.
+- **Sharing wins goes through `components/ShareSheet.tsx`** (`useShareSheet().openShare(kind,
+  workoutId?)`, URL key `share`), rendered once in `App`. Card data and share text are pure
+  functions in `services/share/cards.ts`; images are drawn by hand on a canvas in
+  `services/share/render.ts` (no DOM screenshots, which are unreliable on iOS). The PNG is made
+  before the tap, because iOS only allows `navigator.share()` straight from a tap. Nothing is
+  uploaded: the phone's own share sheet does the sending.
 - **Testing-only features live behind dev mode** (`src/utils/devMode.ts`: always on under
   `npm run dev`, toggled in any build with `?dev=1` / `?dev=0`). See `DEV-FEATURES.md` for the
   list. Gate any new debug/testing tool with `isDevMode()` and add it to that doc; never ship
