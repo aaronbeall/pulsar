@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Box, Button, ButtonGroup, Collapse, Flex, Icon, IconButton, Text, VStack, useColorModeValue } from '@chakra-ui/react';
+import { Box, Button, ButtonGroup, Collapse, Flex, HStack, Icon, IconButton, Text, VStack, useColorModeValue } from '@chakra-ui/react';
 import { FaCheckCircle, FaChevronDown } from 'react-icons/fa';
+import { TbBarbell, TbRepeat } from 'react-icons/tb';
+import type { IconType } from 'react-icons';
 import { WeightUnit, formatWeight } from '../utils/units';
 import WeightControl from './WeightControl';
 import NumericStepper from './NumericStepper';
@@ -32,22 +34,29 @@ const CompleteSetButton: React.FC<CompleteSetButtonProps> = ({ timed, unit, onCo
   const panelBg = useColorModeValue('whiteAlpha.800', 'blackAlpha.500');
   const hasOptions = !!reps || !!weight;
   const weightText = weight?.kg !== undefined ? formatWeight(weight.kg, unit) : null;
-  const label = timed ? 'End Set Early' : `Complete ${reps?.value ?? ''} Reps`.replace('  ', ' ');
+  const label = timed ? 'End Set Early' : 'Complete';
+  const showReps = !timed && reps !== undefined;
+  const ariaLabel = [
+    timed ? 'End Set Early' : `Complete ${reps?.value ?? ''} Reps`.replace('  ', ' '),
+    weightText ? `at ${weightText}` : '',
+  ].filter(Boolean).join(' ');
 
   const main = (
     <Button
       colorScheme="green" size="lg" flex={1} minW={0} onClick={onComplete}
-      leftIcon={<FaCheckCircle />} data-testid="complete-set"
-      h="auto" minH={12} py={weightText ? 1.5 : 0}
+      data-testid="complete-set" aria-label={ariaLabel}
+      justifyContent="space-between" gap={2} px={3}
     >
-      <VStack as="span" spacing={0} align="center" minW={0}>
-        <Text as="span" noOfLines={1}>{label}</Text>
-        {weightText && (
-          <Text as="span" fontSize="sm" fontWeight="semibold" opacity={0.85} lineHeight={1.2} data-testid="complete-set-weight">
-            @ {weightText}
-          </Text>
-        )}
-      </VStack>
+      <HStack as="span" spacing={2} minW={0}>
+        <Icon as={FaCheckCircle} flexShrink={0} />
+        <Text as="span" fontSize="md" noOfLines={1}>{label}</Text>
+      </HStack>
+      {(showReps || weightText) && (
+        <HStack as="span" spacing={1} flexShrink={0} ml="auto">
+          {showReps && <SetChip icon={TbRepeat} testId="complete-set-reps">{reps!.value}</SetChip>}
+          {weightText && <SetChip icon={TbBarbell} testId="complete-set-weight">{weightText}</SetChip>}
+        </HStack>
+      )}
     </Button>
   );
 
@@ -55,7 +64,7 @@ const CompleteSetButton: React.FC<CompleteSetButtonProps> = ({ timed, unit, onCo
 
   return (
     <VStack w="100%" spacing={2}>
-      <ButtonGroup isAttached w="100%" colorScheme="green" size="lg" alignItems="stretch">
+      <ButtonGroup isAttached w="100%" colorScheme="green" size="lg" >
         {main}
         <IconButton
           aria-label={open ? 'Hide set options' : 'Adjust reps and weight'}
@@ -66,7 +75,6 @@ const CompleteSetButton: React.FC<CompleteSetButtonProps> = ({ timed, unit, onCo
           borderLeftWidth="1px"
           borderLeftColor="blackAlpha.300"
           minW="52px"
-          h="auto"
         />
       </ButtonGroup>
       <Box w="100%">
@@ -74,7 +82,7 @@ const CompleteSetButton: React.FC<CompleteSetButtonProps> = ({ timed, unit, onCo
           <VStack bg={panelBg} borderRadius="lg" px={3} py={3} spacing={3} align="stretch" data-testid="set-options-panel">
             {reps && (
               <Flex justify="space-between" align="center" gap={3} data-testid="reps-control">
-                <Text fontSize="sm" fontWeight="medium">Reps done</Text>
+                <OptionLabel icon={TbRepeat}>Reps done</OptionLabel>
                 <Flex align="center" gap={1}>
                   <NumericStepper value={reps.value} min={0} onChange={reps.onChange} label="reps" />
                   <Text fontSize="sm" color="gray.500">of {reps.planned}</Text>
@@ -83,7 +91,7 @@ const CompleteSetButton: React.FC<CompleteSetButtonProps> = ({ timed, unit, onCo
             )}
             {weight && (
               <Flex justify="space-between" align="center" gap={3} flexWrap="wrap">
-                <Text fontSize="sm" fontWeight="medium">Weight</Text>
+                <OptionLabel icon={TbBarbell}>Weight</OptionLabel>
                 <WeightControl
                   weightKg={weight.kg}
                   unit={unit}
@@ -101,6 +109,7 @@ const CompleteSetButton: React.FC<CompleteSetButtonProps> = ({ timed, unit, onCo
       {weight && weight.kg === undefined && !open && (
         <Button
           variant="link" size="sm" colorScheme="gray" color="gray.500" fontWeight="medium"
+          leftIcon={<Icon as={TbBarbell} boxSize={4} />}
           onClick={() => setOpen(true)} data-testid="set-weight-link"
         >
           Set weight
@@ -109,5 +118,23 @@ const CompleteSetButton: React.FC<CompleteSetButtonProps> = ({ timed, unit, onCo
     </VStack>
   );
 };
+
+/** A reps or weight value inside the Complete button: icon + value on a darker pill. */
+const SetChip: React.FC<{ icon: IconType; testId: string; children: React.ReactNode }> = ({ icon, testId, children }) => (
+  <HStack
+    as="span" spacing={1} bg="blackAlpha.200" borderRadius="full" px={1.5} py={0.5}
+    fontSize="sm" fontWeight="semibold" data-testid={testId}
+  >
+    <Icon as={icon} boxSize={4} />
+    <Text as="span">{children}</Text>
+  </HStack>
+);
+
+const OptionLabel: React.FC<{ icon: IconType; children: React.ReactNode }> = ({ icon, children }) => (
+  <HStack spacing={1.5}>
+    <Icon as={icon} boxSize={4} color="gray.500" />
+    <Text fontSize="sm" fontWeight="medium">{children}</Text>
+  </HStack>
+);
 
 export default CompleteSetButton;
