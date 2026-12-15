@@ -49,7 +49,7 @@ export async function createRoutineFromTemplate(page: Page, templateName = 'Stre
  */
 export async function completeAllSets(page: Page) {
   const startSet = page.getByRole('button', { name: /^Start Set \d+$/ });
-  const completeSet = page.getByRole('button', { name: /^Complete \d+ Reps$/ });
+  const completeSet = page.getByRole('button', { name: /^Complete \d+ Reps/ });
   const done = page.getByRole('heading', { name: /Completed!$/ });
 
   for (let guard = 0; guard < 200; guard++) {
