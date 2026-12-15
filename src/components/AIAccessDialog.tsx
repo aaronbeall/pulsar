@@ -277,7 +277,7 @@ const AIAccessDialog: React.FC<AIAccessDialogProps> = ({ isOpen, reason, kind, o
               <Collapse in={keySection.isOpen} animateOpacity>
                 <Box px={4} pb={4}>
                   <Text fontSize="sm" color={mutedColor} mb={3}>
-                    Free from Pulsar. OpenAI bills your account directly, usually under a cent per routine.{' '}
+                    Free from Pulsar. OpenAI bills your OpenAI account directly for what you use.{' '}
                     <Link href="https://platform.openai.com/api-keys" isExternal color="cyan.500" whiteSpace="nowrap">
                       Get a key <Icon as={FaExternalLinkAlt} boxSize={2.5} />
                     </Link>
