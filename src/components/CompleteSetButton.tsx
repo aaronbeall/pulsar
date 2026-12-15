@@ -35,18 +35,19 @@ const CompleteSetButton: React.FC<CompleteSetButtonProps> = ({ timed, unit, onCo
   const hasOptions = !!reps || !!weight;
   const weightText = weight?.kg !== undefined ? formatWeight(weight.kg, unit) : null;
   const label = timed ? 'End Set Early' : `Complete ${reps?.value ?? ''} Reps`.replace('  ', ' ');
+  // "Complete 7 Reps" + "160 lb" just fits a 375px phone; longer pairs step the text down.
+  const labelSize = weightText && label.length + weightText.length > 21 ? 'sm' : 'md';
   const ariaLabel = weightText ? `${label} at ${weightText}` : label;
 
   const main = (
     <Button
       colorScheme="green" size="lg" flex={1} minW={0} onClick={onComplete}
       data-testid="complete-set" aria-label={ariaLabel}
-      justifyContent={weightText ? "space-between" : "center"} gap={2} px={3}
+      justifyContent={weightText ? "space-between" : "center"} gap={1.5} px={weightText ? 2.5 : 3}
     >
-      <HStack as="span" spacing={2} minW={0}>
-        {/* With a weight pill there's no room for the check on a phone; the label says it. */}
-        {!weightText && <Icon as={FaCheckCircle} flexShrink={0} />}
-        <Text as="span" fontSize="md" noOfLines={1}>{label}</Text>
+      <HStack as="span" spacing={weightText ? 1.5 : 2} minW={0}>
+        <Icon as={FaCheckCircle} flexShrink={0} boxSize={weightText ? 4 : undefined} />
+        <Text as="span" fontSize={labelSize} noOfLines={1}>{label}</Text>
       </HStack>
       {weightText && (
         <Box as="span" flexShrink={0} ml="auto">
@@ -70,7 +71,7 @@ const CompleteSetButton: React.FC<CompleteSetButtonProps> = ({ timed, unit, onCo
           onClick={() => setOpen(o => !o)}
           borderLeftWidth="1px"
           borderLeftColor="blackAlpha.300"
-          minW="52px"
+          minW="46px"
         />
       </ButtonGroup>
       <Box w="100%">
@@ -118,10 +119,10 @@ const CompleteSetButton: React.FC<CompleteSetButtonProps> = ({ timed, unit, onCo
 /** A reps or weight value inside the Complete button: icon + value on a darker pill. */
 const SetChip: React.FC<{ icon: IconType; testId: string; children: React.ReactNode }> = ({ icon, testId, children }) => (
   <HStack
-    as="span" spacing={1} bg="blackAlpha.200" borderRadius="full" px={1.5} py={0.5}
+    as="span" spacing={0.5} bg="blackAlpha.200" borderRadius="full" px={1.5} py={0.5}
     fontSize="sm" fontWeight="semibold" data-testid={testId}
   >
-    <Icon as={icon} boxSize={4} />
+    <Icon as={icon} boxSize={3.5} />
     <Text as="span">{children}</Text>
   </HStack>
 );
