@@ -339,9 +339,9 @@ export const WorkoutSession: React.FC = () => {
     ? getPreviousSession(currentExercise.exerciseId, workouts, workout.id)
     : undefined;
   const weightProps = currentExercise && currentWeighted ? {
-    // No default: a weight shows only once it's set in this workout (then it carries to the
-    // next sets). Last session's weight is offered in the options, not pre-filled.
-    nextKg: getNextSetWeightKg(currentExercise, undefined),
+    // No default weight: an exercise that never had one starts empty. Once set, it carries to
+    // the next sets and is prefilled the next time this exercise comes up.
+    nextKg: getNextSetWeightKg(currentExercise, previousLift?.sets[previousLift.sets.length - 1].weightKg),
     lastKg: previousLift?.sets[previousLift.sets.length - 1].weightKg,
     hint: previousLift ? `Last time ${describeSession(previousLift, weightUnit)}` : undefined,
     // Offer a step up until a weight is set or logged in this workout.

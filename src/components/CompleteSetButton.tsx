@@ -81,16 +81,16 @@ const CompleteSetButton: React.FC<CompleteSetButtonProps> = ({ timed, unit, onCo
         <Collapse in={open} animateOpacity>
           <VStack bg={panelBg} borderRadius="lg" px={3} py={3} spacing={3} align="stretch" data-testid="set-options-panel">
             {reps && (
-              <Flex justify="space-between" align="center" gap={3} data-testid="reps-control">
+              <Flex justify="space-between" align="flex-start" gap={3} data-testid="reps-control">
                 <OptionLabel icon={TbRepeat}>Reps done</OptionLabel>
-                <Flex align="center" gap={1}>
+                <Flex direction="column" align="flex-end" gap={1}>
                   <NumericStepper value={reps.value} min={0} onChange={reps.onChange} label="reps" />
-                  <Text fontSize="sm" color="gray.500">of {reps.planned}</Text>
+                  <Text fontSize="xs" color="gray.500" mr={2}>Planned {reps.planned}</Text>
                 </Flex>
               </Flex>
             )}
             {weight && (
-              <Flex justify="space-between" align="center" gap={3} flexWrap="wrap">
+              <Flex justify="space-between" align="flex-start" gap={3}>
                 <OptionLabel icon={TbBarbell}>Weight</OptionLabel>
                 <WeightControl
                   weightKg={weight.kg}
@@ -131,7 +131,7 @@ const SetChip: React.FC<{ icon: IconType; testId: string; children: React.ReactN
 );
 
 const OptionLabel: React.FC<{ icon: IconType; children: React.ReactNode }> = ({ icon, children }) => (
-  <HStack spacing={1.5}>
+  <HStack spacing={1.5} h={6}>
     <Icon as={icon} boxSize={4} color="gray.500" />
     <Text fontSize="sm" fontWeight="medium">{children}</Text>
   </HStack>

@@ -61,14 +61,15 @@ const WeightControl: React.FC<WeightControlProps> = ({ weightKg, unit, onChange,
   }
 
   return (
-    <Flex direction="column" align="center" gap={0.5} data-testid="weight-control">
-      <HStack spacing={1}>
+    <Flex direction="column" align="flex-end" gap={1} mr={2} data-testid="weight-control">
+      {/* Same look as NumericStepper (reps), but the number can be typed. */}
+      <HStack gap={0.5} align="center">
         <IconButton
-          aria-label="Lighter" icon={<LuMinus />} size="md" variant="ghost" borderRadius="full" color="gray.500"
+          aria-label="Lighter" icon={<LuMinus />} size="xs" variant="solid" colorScheme="gray" borderRadius="full" px={1}
           isDisabled={weightKg === undefined}
           onClick={() => weightKg !== undefined && onChange(stepWeightKg(weightKg, unit, -1) || undefined)}
         />
-        <HStack spacing={1} align="baseline">
+        <HStack spacing={1} align="baseline" px={1}>
           <Input
             aria-label={`${label} in ${unit}`}
             data-testid="weight-input"
@@ -80,24 +81,25 @@ const WeightControl: React.FC<WeightControlProps> = ({ weightKg, unit, onChange,
             autoFocus={adding}
             variant="unstyled"
             textAlign="right"
-            fontSize="xl"
-            fontWeight="bold"
+            fontSize="sm"
+            fontWeight="medium"
             w={`${Math.max(2, text.length || 1) + 0.6}ch`}
             minW="2.6ch"
+            h="auto"
             onFocus={e => { setFocused(true); e.target.select(); }}
             onChange={e => setText(e.target.value)}
             onBlur={commit}
             onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
           />
-          <Text fontSize="sm" color="gray.500">{unit}</Text>
+          <Text as="span" fontSize="8px" color="gray.400" textTransform="uppercase" letterSpacing="wider">{unit}</Text>
         </HStack>
         <IconButton
-          aria-label="Heavier" icon={<LuPlus />} size="md" variant="ghost" borderRadius="full" color="gray.500"
+          aria-label="Heavier" icon={<LuPlus />} size="xs" variant="solid" colorScheme="gray" borderRadius="full" px={1}
           onClick={() => onChange(weightKg === undefined && lastKg !== undefined ? lastKg : stepWeightKg(weightKg ?? 0, unit, 1))}
         />
       </HStack>
       {(hint || suggestion !== undefined || useLast !== undefined) && (
-        <HStack spacing={2} fontSize="xs" color="gray.500" flexWrap="wrap" justify="center">
+        <HStack spacing={2} fontSize="xs" color="gray.500" flexWrap="wrap" justify="flex-end">
           {hint && <Text data-testid="weight-hint">{hint}</Text>}
           {useLast !== undefined && (
             <Button variant="link" size="xs" colorScheme="cyan" onClick={() => onChange(useLast)} data-testid="weight-use-last">
