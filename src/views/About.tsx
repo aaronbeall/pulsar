@@ -136,8 +136,9 @@ const About: React.FC = () => {
               </Text>
               <SectionHeading>Your data stays on your device</SectionHeading>
               <Text>
-                Pulsar is free to use and doesn't need an account. Every routine, workout and
-                preference you create is stored locally in your browser (IndexedDB). It's never
+                Tracking workouts and planning routines are free and don't need an account. Pulsar AI
+                needs a Google sign-in (or your own OpenAI key). Every routine, workout and preference
+                you create is stored locally in your browser (IndexedDB). It's never
                 uploaded, collected or sold, whether or not you sign in.
               </Text>
 

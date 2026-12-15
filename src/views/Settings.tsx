@@ -138,8 +138,8 @@ const Settings: React.FC<SettingsProps> = ({ colorScheme, onColorSchemeChange })
         </Flex>
         <Text fontSize="sm" color={mutedColor} mb={3}>
           {offersPulsarAI
-            ? 'An alternative to a Pulsar AI subscription: Pulsar AI runs on your own OpenAI API key, and OpenAI bills you for what you use, usually a few cents a month. No account needed.'
-            : 'Pulsar AI builds routines from your answers and suggests changes in each routine\'s chat, using your own OpenAI API key. OpenAI bills you for what you use, usually a few cents a month.'}
+            ? 'An alternative to a Pulsar AI subscription: Pulsar AI runs on your own OpenAI API key, and OpenAI bills you for what you use. No Pulsar account needed.'
+            : 'Pulsar AI builds routines from your answers and suggests changes in each routine\'s chat, using your own OpenAI API key. OpenAI bills you for what you use.'}
         </Text>
         {apiKey ? (
           <VStack align="stretch" spacing={3}>
