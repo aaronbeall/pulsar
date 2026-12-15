@@ -34,28 +34,24 @@ const CompleteSetButton: React.FC<CompleteSetButtonProps> = ({ timed, unit, onCo
   const panelBg = useColorModeValue('whiteAlpha.800', 'blackAlpha.500');
   const hasOptions = !!reps || !!weight;
   const weightText = weight?.kg !== undefined ? formatWeight(weight.kg, unit) : null;
-  const label = timed ? 'End Set Early' : 'Complete';
-  const showReps = !timed && reps !== undefined;
-  const ariaLabel = [
-    timed ? 'End Set Early' : `Complete ${reps?.value ?? ''} Reps`.replace('  ', ' '),
-    weightText ? `at ${weightText}` : '',
-  ].filter(Boolean).join(' ');
+  const label = timed ? 'End Set Early' : `Complete ${reps?.value ?? ''} Reps`.replace('  ', ' ');
+  const ariaLabel = weightText ? `${label} at ${weightText}` : label;
 
   const main = (
     <Button
       colorScheme="green" size="lg" flex={1} minW={0} onClick={onComplete}
       data-testid="complete-set" aria-label={ariaLabel}
-      justifyContent="space-between" gap={2} px={3}
+      justifyContent={weightText ? "space-between" : "center"} gap={2} px={3}
     >
       <HStack as="span" spacing={2} minW={0}>
-        <Icon as={FaCheckCircle} flexShrink={0} />
+        {/* With a weight pill there's no room for the check on a phone; the label says it. */}
+        {!weightText && <Icon as={FaCheckCircle} flexShrink={0} />}
         <Text as="span" fontSize="md" noOfLines={1}>{label}</Text>
       </HStack>
-      {(showReps || weightText) && (
-        <HStack as="span" spacing={1} flexShrink={0} ml="auto">
-          {showReps && <SetChip icon={TbRepeat} testId="complete-set-reps">{reps!.value}</SetChip>}
-          {weightText && <SetChip icon={TbBarbell} testId="complete-set-weight">{weightText}</SetChip>}
-        </HStack>
+      {weightText && (
+        <Box as="span" flexShrink={0} ml="auto">
+          <SetChip icon={TbBarbell} testId="complete-set-weight">{weightText}</SetChip>
+        </Box>
       )}
     </Button>
   );
