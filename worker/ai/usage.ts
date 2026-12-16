@@ -19,9 +19,21 @@ export interface UsageSummary {
 
 export type { DenyReason };
 
-/** The account's tier: Pulsar AI while its subscription is active, otherwise free. */
-export async function getTier(db: D1Database, userId: string): Promise<Tier> {
-  return isActive(await getSubscription(db, userId)) ? 'pulsar_ai' : 'free';
+/**
+ * The account's tier: Pulsar AI while its subscription is active or its email is on the
+ * `COMPED_EMAILS` list (a Worker secret: complimentary Pulsar AI, no Stripe involved),
+ * otherwise free.
+ */
+export async function getTier(env: Env, user: { id: string; email: string }): Promise<Tier> {
+  if (isComped(env.COMPED_EMAILS, user.email)) return 'pulsar_ai';
+  return isActive(await getSubscription(env.DB, user.id)) ? 'pulsar_ai' : 'free';
+}
+
+/** Whether `email` is on a comma-separated list of emails, ignoring case and spaces. */
+export function isComped(list: string | undefined, email: string): boolean {
+  const wanted = email.trim().toLowerCase();
+  if (!wanted) return false;
+  return (list ?? '').split(',').some((e) => e.trim().toLowerCase() === wanted);
 }
 
 export async function usageSummary(db: D1Database, userId: string, tier: Tier, now = Date.now()): Promise<UsageSummary> {
