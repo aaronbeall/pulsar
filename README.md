@@ -91,6 +91,10 @@ retries) subscription switches the account to the Pulsar AI tier in `worker/ai/p
      `whsec_...`).
 - Locally, `stripe listen --forward-to localhost:8787/api/billing/webhook` prints a webhook
   secret for `.dev.vars`; or point `STRIPE_API_BASE` at a fake server.
+- Complimentary Pulsar AI (the owner, testers): put their sign-in emails, comma-separated, in
+  the `COMPED_EMAILS` secret (`npx wrangler secret put COMPED_EMAILS` for production,
+  `npx wrangler preview base-config secret put COMPED_EMAILS` for staging and previews). They
+  get the Pulsar AI tier and its limits with no Stripe subscription, and lose it when removed.
 - An account with an active subscription can't be deleted until it's cancelled, since
   deleting the account wouldn't stop Stripe billing.
 - Before taking real payments: publish a privacy policy and terms, and switch to live keys.

@@ -24,7 +24,7 @@ app.get('/api/me', async (c) => {
   const origin = new URL(c.req.url).origin;
   if (!signInAvailable(c.env, origin)) return c.json({ signInAvailable: false, user: null });
   const user = await currentUser(c.env, c.req.raw);
-  const ai = user ? await aiStatus(c.env, user.id) : null;
+  const ai = user ? await aiStatus(c.env, user) : null;
   const sub = user ? await getSubscription(c.env.DB, user.id) : null;
   const subscription = sub
     ? { status: sub.status, interval: sub.interval, currentPeriodEnd: sub.currentPeriodEnd, cancelAtPeriodEnd: sub.cancelAtPeriodEnd }
