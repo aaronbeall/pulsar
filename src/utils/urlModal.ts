@@ -23,12 +23,14 @@ export type UrlModalKey =
   | 'dayTemplates'    // RoutineEditor: pick a day template (value: day)
   | 'applyTemplate'   // RoutineEditor: overwrite a day with the picked template (value: day)
   | 'finish'          // WorkoutSession: finish workout early confirmation
+  | 'editSet'         // ExerciseProgress: fix a finished set's weight and reps (value: set index)
   | 'celebrate'       // WorkoutSession: the workout complete celebration
   | 'templates'       // WorkoutSetup: create a routine from a template
   | 'plan'            // WorkoutSetup: build a routine from the answers without AI
   | 'restore'         // Settings: restore backup confirmation
   | 'loadPreset'      // Settings › Developer: load test data confirmation (value: preset id)
-  | 'day';            // Streak calendar / year grid: one day's details (value: yyyy-MM-dd)
+  | 'day'             // Streak calendar / year grid: one day's details (value: yyyy-MM-dd)
+  | 'share';          // ShareSheet: share a card (value: card kind, or kind:workoutId; 'dev' for the gallery)
 
 /** Key in the history entry's state listing the modals this app pushed, oldest first. */
 export const URL_MODAL_STATE_KEY = 'urlModals';

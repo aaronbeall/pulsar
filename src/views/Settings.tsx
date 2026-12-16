@@ -15,7 +15,7 @@ import {
   useColorModeValue,
   useToast,
 } from '@chakra-ui/react';
-import { FaCheck, FaCode, FaExclamationTriangle, FaKey, FaMobileAlt, FaMoon, FaPalette, FaSun } from 'react-icons/fa';
+import { FaCheck, FaCode, FaExclamationTriangle, FaKey, FaMobileAlt, FaMoon, FaPalette, FaShareAlt, FaSun } from 'react-icons/fa';
 import type { IconType } from 'react-icons';
 import { useAIGate } from '../hooks/useAIGate';
 import { useAccount } from '../hooks/useAccount';
@@ -25,9 +25,12 @@ import { testApiKey } from '../services/ai';
 import BackupRestoreCard from '../components/BackupRestoreCard';
 import AccountCard from '../components/AccountCard';
 import TestPresetLoader from '../components/TestPresetLoader';
+import { useShareSheet } from '../components/ShareSheet';
 import { DB_NAME } from '../db/indexedDb';
 import { isDevMode, setDevMode } from '../utils/devMode';
 import { type ColorModePreference, useColorModePreference } from '../store/themeStore';
+import { useWeightUnit } from '../store/unitsStore';
+import type { WeightUnit } from '../utils/units';
 
 interface SettingsProps {
   colorScheme: string;
@@ -44,10 +47,16 @@ const THEME_OPTIONS: { value: ColorModePreference; label: string; icon: IconType
   { value: 'system', label: 'System', icon: FaMobileAlt },
 ];
 
+const UNIT_OPTIONS: { value: WeightUnit; label: string }[] = [
+  { value: 'lb', label: 'Pounds (lb)' },
+  { value: 'kg', label: 'Kilograms (kg)' },
+];
+
 const ACCENT_COLORS = ['red', 'orange', 'yellow', 'green', 'teal', 'cyan', 'blue', 'purple', 'pink', 'gray'];
 
 const Settings: React.FC<SettingsProps> = ({ colorScheme, onColorSchemeChange }) => {
   const { preference, setPreference } = useColorModePreference();
+  const [weightUnit, setWeightUnit] = useWeightUnit();
   const segmentTrack = useColorModeValue('gray.100', 'gray.900');
   const segmentActive = useColorModeValue('white', 'gray.700');
   const toast = useToast();
@@ -61,6 +70,7 @@ const Settings: React.FC<SettingsProps> = ({ colorScheme, onColorSchemeChange })
   const offersPulsarAI = account.hostedAI;
   const hasHostedAllowance = account.hostedAI && !!account.user && !!account.ai;
   const devMode = isDevMode();
+  const shareSheet = useShareSheet();
   const cardBg = useColorModeValue('white', 'gray.800');
   const cardBorder = useColorModeValue('gray.200', 'gray.700');
   const mutedColor = useColorModeValue('gray.600', 'gray.400');
@@ -128,8 +138,8 @@ const Settings: React.FC<SettingsProps> = ({ colorScheme, onColorSchemeChange })
         </Flex>
         <Text fontSize="sm" color={mutedColor} mb={3}>
           {offersPulsarAI
-            ? 'An alternative to a Pulsar AI subscription: Pulsar AI runs on your own OpenAI API key, and OpenAI bills you for what you use, usually a few cents a month. No account needed.'
-            : 'Pulsar AI builds routines from your answers and suggests changes in each routine\'s chat, using your own OpenAI API key. OpenAI bills you for what you use, usually a few cents a month.'}
+            ? 'An alternative to a Pulsar AI subscription: Pulsar AI runs on your own OpenAI API key, and OpenAI bills you for what you use. No Pulsar account needed.'
+            : 'Pulsar AI builds routines from your answers and suggests changes in each routine\'s chat, using your own OpenAI API key. OpenAI bills you for what you use.'}
         </Text>
         {apiKey ? (
           <VStack align="stretch" spacing={3}>
@@ -231,6 +241,25 @@ const Settings: React.FC<SettingsProps> = ({ colorScheme, onColorSchemeChange })
               })}
             </SimpleGrid>
           </Box>
+          <Box>
+            <Text fontSize="sm" fontWeight="medium" mb={2} id="units-label">Weight units</Text>
+            <Flex role="radiogroup" aria-labelledby="units-label" bg={segmentTrack} borderRadius="xl" p={1} gap={1}>
+              {UNIT_OPTIONS.map(({ value, label }) => {
+                const active = weightUnit === value;
+                return (
+                  <Flex
+                    key={value} as="button" role="radio" aria-checked={active}
+                    flex={1} align="center" justify="center" minH="44px"
+                    borderRadius="lg" bg={active ? segmentActive : 'transparent'} boxShadow={active ? 'sm' : 'none'}
+                    color={active ? undefined : mutedColor} transition="background-color 0.2s, color 0.2s"
+                    onClick={() => setWeightUnit(value)}
+                  >
+                    <Text fontSize="sm" fontWeight={active ? 'bold' : 'medium'}>{label}</Text>
+                  </Flex>
+                );
+              })}
+            </Flex>
+          </Box>
         </VStack>
       </Box>
 
@@ -263,6 +292,9 @@ const Settings: React.FC<SettingsProps> = ({ colorScheme, onColorSchemeChange })
           </Text>
           <VStack spacing={3} align="stretch">
             <TestPresetLoader />
+            <Button variant="outline" size="sm" leftIcon={<FaShareAlt />} onClick={() => shareSheet.openGallery()}>
+              Preview share cards
+            </Button>
             <FormControl>
               <FormLabel fontSize="sm" mb={1}>OpenAI model</FormLabel>
               <Input
