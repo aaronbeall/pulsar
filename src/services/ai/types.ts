@@ -38,12 +38,18 @@ export interface AIChangeResponse {
 export class AIError extends Error {
   code:
     | 'no_key' | 'invalid_key' | 'rate_limited' | 'quota' | 'model' | 'network' | 'empty_response' | 'parse_error'
+    // The AI service is failing: 'service_busy' should pass soon, 'service_down' needs a fix
+    // from Pulsar (on hosted AI) or OpenAI before trying again will help.
+    | 'service_busy' | 'service_down'
     // Hosted Pulsar AI (hostedProvider.ts)
     | 'signin_required' | 'allowance_used' | 'busy';
-  constructor(code: AIError['code'], message: string) {
+  /** A short reference for support, e.g. "openai-404-model_not_found" (see worker/ai/upstream.ts). */
+  ref?: string;
+  constructor(code: AIError['code'], message: string, ref?: string) {
     super(message);
     this.name = 'AIError';
     this.code = code;
+    if (ref) this.ref = ref;
   }
 }
 

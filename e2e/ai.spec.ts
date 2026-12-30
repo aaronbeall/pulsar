@@ -135,3 +135,19 @@ test('routine chat offers manual editing as the non-AI way forward', async ({ pa
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(input).toHaveValue('swap deadlifts');
 });
+
+test('a rejected own key says so and links to Settings', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pulsar:openaiApiKey', 'sk-revoked'));
+  // Registered after the fixture's default, so it wins.
+  await page.route('https://api.openai.com/**', (route) =>
+    route.fulfill({ status: 401, json: { error: { message: 'Incorrect API key provided', code: 'invalid_api_key' } } }),
+  );
+  await page.goto('/app/workout/setup');
+  await answerSetupQuestions(page, ['get stronger', 'dumbbells', '3 days', 'none']);
+  await page.getByRole('button', { name: 'Make my routine!' }).click();
+
+  const alert = page.getByTestId('ai-error');
+  await expect(alert.getByText(/OpenAI didn't accept your API key/)).toBeVisible();
+  await alert.getByRole('button', { name: 'Open Settings' }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+});

@@ -3,6 +3,7 @@ import { currentUser, type SessionUser } from '../session';
 import { AIKind } from './plans';
 import { isReasoningModel } from '../../src/services/ai/models';
 import { BadRequest, messagesFor } from './request';
+import { classifyUpstreamError } from './upstream';
 import { usageTap } from './stream';
 import { getTier, release, reserve, settle, spentToday, usageSummary, UsageSummary } from './usage';
 
@@ -30,6 +31,13 @@ export async function aiStatus(env: Env, user: SessionUser): Promise<UsageSummar
 
 const error = (code: string, message: string, status: number, extra: Record<string, unknown> = {}, headers: Record<string, string> = {}) =>
   Response.json({ code, message, ...extra }, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
+
+/** A failed OpenAI call, logged as one line for the Worker's logs and answered with a message the app can show. */
+function upstreamError(kind: AIKind, model: string, status: number, body: string) {
+  const failure = classifyUpstreamError(status, body);
+  console.error('[pulsar-ai] upstream error', JSON.stringify({ kind, model, status, code: failure.code, ref: failure.ref, body: body.slice(0, 500) }));
+  return error(failure.code, failure.message, 502, { ref: failure.ref });
+}
 
 export const aiRoutes = new Hono<Env_>();
 
@@ -93,12 +101,11 @@ for (const kind of ['plan', 'edit'] as AIKind[]) {
       });
     } catch {
       await release(env.DB, reservation.id);
-      return error('upstream', 'Could not reach the AI service. Try again.', 502);
+      return upstreamError(kind, model, 0, '');
     }
     if (!upstream.ok || !upstream.body) {
       await release(env.DB, reservation.id);
-      console.error('OpenAI error', upstream.status, await upstream.text().catch(() => ''));
-      return error('upstream', 'The AI service had a problem. Try again.', 502);
+      return upstreamError(kind, model, upstream.status, await upstream.text().catch(() => ''));
     }
 
     const tap = usageTap((usage) => {

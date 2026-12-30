@@ -118,7 +118,7 @@ export async function readStreamedContent(res: Response, onContent: (content: st
       } catch {
         continue;
       }
-      if (event.error) throw new AIError('network', `The AI stopped mid-reply${event.error.message ? `: ${event.error.message}` : '.'}`);
+      if (event.error) throw new AIError('service_busy', 'The AI stopped partway through its reply. Try again.');
       const delta = event.choices?.[0]?.delta?.content;
       if (delta) {
         content += delta;

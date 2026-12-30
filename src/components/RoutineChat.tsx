@@ -11,7 +11,8 @@ import type { AutoSendState } from './RoutineAdjustOffer';
 import { Routine, RoutineChange, RoutineChatMessage } from '../models/types';
 import { useExercises, usePulsarStore } from '../store/pulsarStore';
 import { learnPreferences } from '../utils/learnedPreferences';
-import { AIError, getActiveAIProvider } from '../services/ai';
+import { getActiveAIProvider } from '../services/ai';
+import { describeAIError } from '../services/ai/errors';
 import { supersedePendingItems } from '../utils/routineChangeUtils';
 import { resolveAIExercises } from '../services/routineBuilderService';
 import { scrollToRoutineDay, useRoutineChangeActions } from '../hooks/useRoutineChangeActions';
@@ -178,11 +179,12 @@ const RoutineChat: React.FC<RoutineChatProps> = ({ routine, onEditManually }) =>
           : latest.changes,
       });
     } catch (e) {
+      const help = describeAIError(e);
       toast({
-        title: 'AI request failed',
-        description: e instanceof AIError ? e.message : 'Something went wrong talking to the AI.',
+        title: "Pulsar AI couldn't reply",
+        description: help.ref ? `${help.message} (Error code: ${help.ref})` : help.message,
         status: 'error',
-        duration: 5000,
+        duration: help.canRetry ? 5000 : 9000,
         isClosable: true,
       });
     } finally {
