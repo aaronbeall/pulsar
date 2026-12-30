@@ -42,7 +42,8 @@ test('Back closes dialogs on a routine, and closing one in the app does not leav
   await expect(page).toHaveURL(routineUrl);
 
   // Closed with its own Cancel button: the next Back leaves the page as usual.
-  await page.getByRole('button', { name: 'Activity' }).click();
+  await page.getByRole('button', { name: 'More options' }).click();
+  await page.getByRole('menuitem', { name: 'Activity & history' }).click();
   const activity = page.getByRole('dialog');
   await expect(activity).toBeVisible();
   await expect(page).toHaveURL(/\?activity=1$/);

@@ -23,7 +23,7 @@ import {
   useColorModeValue,
 } from '@chakra-ui/react';
 import React, { useMemo, useRef, useState } from 'react';
-import { FaChartBar, FaEdit, FaEllipsisV, FaInfoCircle, FaPlay, FaPlayCircle, FaPowerOff, FaStar, FaTimesCircle, FaTrash, FaFileExport } from 'react-icons/fa'; // Import icons
+import { FaChartBar, FaEdit, FaEllipsisV, FaInfoCircle, FaPlay, FaPlayCircle, FaPowerOff, FaStar, FaTimesCircle, FaTrash, FaFileExport, FaHistory } from 'react-icons/fa'; // Import icons
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { useUrlModal } from '../hooks/useUrlModal';
 import ExerciseDetailsDialog from '../components/ExerciseDetailsDialog'; // Import ExerciseDetailsDialog
@@ -239,6 +239,10 @@ const WorkoutRoutine: React.FC = () => {
                 right={{ base: 4, sm: 0 }}
               />
               <PortalMenuList shadow="lg">
+                {/* Always reachable here: the summary band hides until there's activity, but plan history is there from day one. */}
+                <MenuItem icon={<FaHistory />} onClick={() => activity.open()}>
+                  Activity & history
+                </MenuItem>
                 <MenuItem
                   icon={<FaFileExport />} // Use export icon
                   onClick={() => exportDialog.open(routine.id)}
