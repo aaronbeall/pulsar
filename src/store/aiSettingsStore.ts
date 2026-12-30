@@ -11,7 +11,8 @@ const MODEL_STORAGE_KEY = 'pulsar:openaiModel';
 
 // A cheap model that supports JSON mode. Overridable in Settings, since OpenAI retires
 // models on its own schedule and a user's key may not have access to every model.
-export const DEFAULT_OPENAI_MODEL = 'gpt-5-mini';
+// gpt-5-mini was shut down on 2026-12-11; gpt-6-luna is cheaper and handles routines well.
+export const DEFAULT_OPENAI_MODEL = 'gpt-6-luna';
 
 const readStored = (key: string): string | null => {
   try {

@@ -29,7 +29,7 @@
     // registered in the Google OAuth client. localhost always works. Comma-separated.
     "AUTH_ORIGINS": "https://pulsarworkouts.app",
     // Hosted Pulsar AI (worker/ai/). Allowances and prices are in worker/ai/plans.ts.
-    "AI_MODEL": "gpt-5-mini",
+    "AI_MODEL": "gpt-6-luna",
     // Daily spend across all accounts before hosted AI turns itself off until tomorrow (UTC).
     "AI_DAILY_BUDGET_USD": "10",
     // Stripe price ids for Pulsar AI ($3.99/month, $29.99/year). Live mode: they must match
@@ -57,7 +57,7 @@
       // Google only redirects to registered addresses, so every preview signs in through
       // staging's fixed address (see worker/auth.ts). Staging's own sign-ins skip the proxy.
       "AUTH_PROXY_URL": "https://staging-pulsar.metamodernmonkey.workers.dev",
-      "AI_MODEL": "gpt-5-mini",
+      "AI_MODEL": "gpt-6-luna",
       "AI_DAILY_BUDGET_USD": "2",
       // Always Stripe test mode.
       "STRIPE_PRICE_MONTHLY": "price_1UaEg4Ru7wLB1EixsMo5hCxg",

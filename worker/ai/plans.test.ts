@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { BURST_LIMIT, burstRetryAfter, burstWindowStart, costMicros, dayStart, denyReason, periodEnd, periodStart } from './plans';
 
 describe('costMicros', () => {
-  it('prices gpt-5-mini per token, with cached input at a tenth', () => {
-    // 2,500 input (500 cached), 4,000 output: 2000*0.25 + 500*0.025 + 4000*2 = 8512.5 -> 8513
-    expect(costMicros('gpt-5-mini', { inputTokens: 2500, cachedTokens: 500, outputTokens: 4000 })).toBe(8513);
+  it('prices gpt-6-luna per token, with cached input at a tenth', () => {
+    // 2,500 input (500 cached), 4,000 output: 2000*0.1 + 500*0.01 + 4000*0.5 = 2205
+    expect(costMicros('gpt-6-luna', { inputTokens: 2500, cachedTokens: 500, outputTokens: 4000 })).toBe(2205);
   });
 
   it('charges unknown models at the highest known rate', () => {
-    expect(costMicros('some-new-model', { inputTokens: 1000, cachedTokens: 0, outputTokens: 1000 })).toBe(5250);
+    expect(costMicros('some-new-model', { inputTokens: 1000, cachedTokens: 0, outputTokens: 1000 })).toBe(6000);
   });
 });
 

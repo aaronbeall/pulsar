@@ -356,8 +356,9 @@ app does template matching and nothing else.
   The chat builds on the latest stored routine (`usePulsarStore.getState()`) rather than a
   possibly stale prop, and accepting a change uses `utils/routineChangeUtils.ts:
   applyRoutineChange` (pure, tested), which keeps days in Sunday–Saturday order.
-- **Model is configurable**, default `gpt-5-mini` with `reasoning_effort: low` (sent only to
-  gpt-5/o-series models). `gpt-4o-mini` was the original default but OpenAI retires it
+- **Model is configurable**, default `gpt-6-luna` (was `gpt-5-mini`, shut down by OpenAI
+  2026-12-11) with `reasoning_effort: low` (sent only to gpt-5+/o-series models,
+  `services/ai/models.ts`). `gpt-4o-mini` was the original default but OpenAI retires it
   2027-01-14. Prompts now steer the model toward the curated `exerciseTemplates` names so
   most exercises resolve with good metadata and images; ad hoc exercises the model gives a
   `duration` for are created as timed.
