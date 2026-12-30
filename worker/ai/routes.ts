@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { currentUser } from '../session';
+import { currentUser, type SessionUser } from '../session';
 import { AIKind } from './plans';
 import { BadRequest, messagesFor } from './request';
 import { usageTap } from './stream';
@@ -22,9 +22,9 @@ const modelFor = (env: Env) => env.AI_MODEL || DEFAULT_MODEL;
 const dailyBudgetMicros = (env: Env) => Math.round((Number(env.AI_DAILY_BUDGET_USD) || DEFAULT_DAILY_BUDGET_USD) * 1_000_000);
 
 /** The allowance shown in the app (part of /api/me). */
-export async function aiStatus(env: Env, userId: string): Promise<UsageSummary | null> {
+export async function aiStatus(env: Env, user: SessionUser): Promise<UsageSummary | null> {
   if (!hostedAIAvailable(env)) return null;
-  return usageSummary(env.DB, userId, await getTier(env.DB, userId));
+  return usageSummary(env.DB, user.id, await getTier(env, user));
 }
 
 const error = (code: string, message: string, status: number, extra: Record<string, unknown> = {}, headers: Record<string, string> = {}) =>
@@ -37,8 +37,9 @@ for (const kind of ['plan', 'edit'] as AIKind[]) {
     const env = c.env;
     if (!hostedAIAvailable(env)) return error('unavailable', 'Pulsar AI is not available here.', 503);
 
-    const userId = (await currentUser(env, c.req.raw))?.id;
-    if (!userId) return error('signin_required', 'Sign in to use Pulsar AI.', 401);
+    const user = await currentUser(env, c.req.raw);
+    if (!user) return error('signin_required', 'Sign in to use Pulsar AI.', 401);
+    const userId = user.id;
 
     let messages;
     try {
@@ -53,7 +54,7 @@ for (const kind of ['plan', 'edit'] as AIKind[]) {
       return error('busy', 'Pulsar AI is very busy right now. Try again later.', 503);
     }
 
-    const tier = await getTier(env.DB, userId);
+    const tier = await getTier(env, user);
     const model = modelFor(env);
     const reservation = await reserve(env.DB, userId, tier, kind, model);
     if ('denied' in reservation) {
