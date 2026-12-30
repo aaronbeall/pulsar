@@ -1,7 +1,9 @@
 import { Hono } from 'hono';
 import { currentUser, type SessionUser } from '../session';
 import { AIKind } from './plans';
+import { isReasoningModel } from '../../src/services/ai/models';
 import { BadRequest, messagesFor } from './request';
+import { classifyUpstreamError } from './upstream';
 import { usageTap } from './stream';
 import { getTier, release, reserve, settle, spentToday, usageSummary, UsageSummary } from './usage';
 
@@ -10,7 +12,7 @@ import { getTier, release, reserve, settle, spentToday, usageSummary, UsageSumma
 // the app reads it exactly like a bring-your-own-key reply.
 
 const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
-const DEFAULT_MODEL = 'gpt-5-mini';
+const DEFAULT_MODEL = 'gpt-6-luna';
 const DEFAULT_DAILY_BUDGET_USD = 10;
 
 type Env_ = { Bindings: Env };
@@ -29,6 +31,13 @@ export async function aiStatus(env: Env, user: SessionUser): Promise<UsageSummar
 
 const error = (code: string, message: string, status: number, extra: Record<string, unknown> = {}, headers: Record<string, string> = {}) =>
   Response.json({ code, message, ...extra }, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
+
+/** A failed OpenAI call, logged as one line for the Worker's logs and answered with a message the app can show. */
+function upstreamError(kind: AIKind, model: string, status: number, body: string) {
+  const failure = classifyUpstreamError(status, body);
+  console.error('[pulsar-ai] upstream error', JSON.stringify({ kind, model, status, code: failure.code, ref: failure.ref, body: body.slice(0, 500) }));
+  return error(failure.code, failure.message, 502, { ref: failure.ref });
+}
 
 export const aiRoutes = new Hono<Env_>();
 
@@ -86,18 +95,17 @@ for (const kind of ['plan', 'edit'] as AIKind[]) {
           response_format: { type: 'json_object' },
           stream: true,
           stream_options: { include_usage: true },
-          ...(/^(gpt-5|o\d)/.test(model) ? { reasoning_effort: 'low' } : {}),
+          ...(isReasoningModel(model) ? { reasoning_effort: 'low' } : {}),
           user: userId, // lets OpenAI attribute abuse to an account
         }),
       });
     } catch {
       await release(env.DB, reservation.id);
-      return error('upstream', 'Could not reach the AI service. Try again.', 502);
+      return upstreamError(kind, model, 0, '');
     }
     if (!upstream.ok || !upstream.body) {
       await release(env.DB, reservation.id);
-      console.error('OpenAI error', upstream.status, await upstream.text().catch(() => ''));
-      return error('upstream', 'The AI service had a problem. Try again.', 502);
+      return upstreamError(kind, model, upstream.status, await upstream.text().catch(() => ''));
     }
 
     const tap = usageTap((usage) => {

@@ -1,6 +1,7 @@
 import { queryClient } from '../../queryClient';
 import { ACCOUNT_QUERY_KEY, apiUrl } from '../account';
 import { normalizeChangeResponse, normalizeRoutineResponse } from './normalize';
+import { hostedError } from './errors';
 import { commentaryStreamer, readStreamedContent } from './streaming';
 import { AIChangeResponse, AIError, AIProvider, AIRoutineResponse, StreamOptions } from './types';
 
@@ -8,7 +9,7 @@ import { AIChangeResponse, AIError, AIProvider, AIRoutineResponse, StreamOptions
 // own API (worker/ai/routes.ts), which builds the prompt, checks the account's allowance and
 // calls OpenAI with Pulsar's key. The reply is OpenAI's event stream, passed through.
 
-async function readError(res: Response): Promise<{ code?: string; message?: string }> {
+async function readError(res: Response): Promise<{ code?: string; message?: string; ref?: string }> {
   try {
     return await res.json();
   } catch {
@@ -30,15 +31,7 @@ async function callHosted(path: 'plan' | 'edit', body: unknown, onContent?: (con
   }
 
   try {
-    if (!res.ok) {
-      const err = await readError(res);
-      const message = err.message || `Pulsar AI request failed (${res.status}).`;
-      if (res.status === 401) throw new AIError('signin_required', message);
-      if (err.code === 'allowance_used' || err.code === 'cost_cap') throw new AIError('allowance_used', message);
-      if (err.code === 'daily_limit' || err.code === 'burst_limit') throw new AIError('rate_limited', message);
-      if (err.code === 'busy') throw new AIError('busy', message);
-      throw new AIError('network', message);
-    }
+    if (!res.ok) throw hostedError(res.status, await readError(res));
     const content = res.body ? await readStreamedContent(res, onContent ?? (() => {})) : '';
     if (!content) throw new AIError('empty_response', 'Pulsar AI returned an empty response. Try again.');
     try {

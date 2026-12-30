@@ -1,4 +1,6 @@
-import { getOpenAiApiKey, getOpenAiModel } from '../../store/aiSettingsStore';
+import { DEFAULT_OPENAI_MODEL, getOpenAiApiKey, getOpenAiModel } from '../../store/aiSettingsStore';
+import { ownKeyError } from './errors';
+import { isReasoningModel } from './models';
 import { normalizeChangeResponse, normalizeRoutineResponse } from './normalize';
 import { buildChangeMessages, buildRoutineMessages, OpenAIMessage } from './prompts';
 import { commentaryStreamer, readStreamedContent } from './streaming';
@@ -7,11 +9,6 @@ import { AIChangeResponse, AIError, AIProvider, AIRoutineResponse, StreamOptions
 export { buildChangeMessages } from './prompts';
 
 const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
-// gpt-5 and o-series models are reasoning models: they accept reasoning_effort, and a low
-// setting keeps a routine generation to a few seconds. Older models reject the parameter.
-function isReasoningModel(model: string) {
-  return /^(gpt-5|o\d)/.test(model);
-}
 
 async function readOpenAIError(res: Response): Promise<{ message?: string; code?: string }> {
   try {
@@ -52,16 +49,7 @@ async function callOpenAI(messages: OpenAIMessage[], onContent?: (content: strin
   }
 
   if (!res.ok) {
-    const err = await readOpenAIError(res);
-    if (res.status === 401) throw new AIError('invalid_key', 'OpenAI rejected your API key. Check it in Settings.');
-    if (res.status === 429 && err.code === 'insufficient_quota') {
-      throw new AIError('quota', 'Your OpenAI account is out of credit. Add billing on platform.openai.com.');
-    }
-    if (res.status === 429) throw new AIError('rate_limited', 'OpenAI is rate-limiting requests. Wait a moment and try again.');
-    if (res.status === 404 || err.code === 'model_not_found') {
-      throw new AIError('model', `Your key can't use the model "${model}". Change the model in Settings.`);
-    }
-    throw new AIError('network', `OpenAI request failed (${res.status})${err.message ? `: ${err.message}` : '.'}`);
+    throw ownKeyError(res.status, await readOpenAIError(res), model, model !== DEFAULT_OPENAI_MODEL);
   }
 
   let content: string | undefined;

@@ -29,12 +29,14 @@ export const TIER_LIMITS: Record<Tier, TierLimits> = {
 
 /** OpenAI list prices in dollars per 1M tokens (input, cached input, output). */
 const MODEL_PRICES: Record<string, { input: number; cached: number; output: number }> = {
-  'gpt-5-mini': { input: 0.25, cached: 0.025, output: 2.0 },
-  'gpt-5-nano': { input: 0.05, cached: 0.005, output: 0.4 },
+  'gpt-6-luna': { input: 0.1, cached: 0.01, output: 0.5 },
+  'gpt-5.6-luna': { input: 0.2, cached: 0.02, output: 1.2 },
+  'gpt-5.4-mini': { input: 0.75, cached: 0.075, output: 4.5 },
+  'gpt-6.1-terra': { input: 1.0, cached: 0.05, output: 5.0 },
 };
 // Unknown models are charged at the priciest known rate, so a model change can't silently
 // slip past the cost caps.
-const FALLBACK_PRICE = { input: 0.75, cached: 0.075, output: 4.5 };
+const FALLBACK_PRICE = { input: 1.0, cached: 0.1, output: 5.0 };
 
 export interface TokenUsage {
   inputTokens: number;

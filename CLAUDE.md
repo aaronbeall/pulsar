@@ -47,6 +47,11 @@ at best. All design and layout work going forward must be mobile-first-friendly:
   routine's rated workouts keep feeling off, the finished workout offers to adjust it (Pulsar AI
   first, the Planner's rule-based change as the fallback). See `PLANNER.md` for all of it. Don't
   reintroduce a fake "AI" fallback. Allowances and prices live in `worker/ai/plans.ts`.
+  AI failures are worded in one place, `services/ai/errors.ts` (`hostedError`, `ownKeyError`,
+  `describeAIError`): each says whose problem it is, whether trying again can help and where
+  the fix is. The Worker splits OpenAI failures into passing (`upstream_busy`) and ours to fix
+  (`upstream_down`, e.g. a retired model) in `worker/ai/upstream.ts`, with a short `ref` the
+  app shows as an error code and the Worker logs as a `[pulsar-ai] upstream error` line.
 - **Never put a real API key behind a `VITE_`-prefixed env var again.** The existing
   Google CSE key is already public in the client bundle (acceptable for a free-tier image
   search) — that pattern must not be reused for an LLM key or anything metered/abusable.

@@ -227,3 +227,47 @@ test('when the server says to slow down, chat explains it instead of opening the
   await expect(page.getByText(message)).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test('when Pulsar AI is broken on our side, setup says so and points to the Planner', async ({ page }) => {
+  await mockHostedAI(page, { signedIn: true });
+  // Registered last, so it wins over the mock's normal reply: what the Worker sends when
+  // OpenAI has retired the model.
+  await page.route('**/api/ai/plan', (route) =>
+    route.fulfill({
+      status: 502,
+      json: {
+        code: 'upstream_down',
+        message: "Pulsar AI isn't working right now. The problem is on our side, not anything you did, and it didn't count against your allowance.",
+        ref: 'openai-404-model_not_found',
+      },
+    }),
+  );
+  await page.goto('/app/workout/setup');
+  await answerSetupQuestions(page, ['get stronger', 'dumbbells', '3 days', 'none']);
+  await page.getByRole('button', { name: 'Make my routine!' }).click();
+
+  const alert = page.getByTestId('ai-error');
+  await expect(alert.getByText("Couldn't build your routine")).toBeVisible();
+  await expect(alert.getByText(/problem is on our side/)).toBeVisible();
+  await expect(alert.getByText(/free Planner below/)).toBeVisible();
+  await expect(alert.getByText('Error code: openai-404-model_not_found')).toBeVisible();
+  // Trying again won't help, so the button isn't relabelled "Try again".
+  await expect(page.getByRole('button', { name: 'Make my routine!' })).toBeVisible();
+});
+
+test('a passing AI hiccup offers to try again, and the retry works', async ({ page }) => {
+  await mockHostedAI(page, { signedIn: true });
+  let failed = false;
+  await page.route('**/api/ai/plan', (route) => {
+    if (failed) return route.fallback();
+    failed = true;
+    return route.fulfill({ status: 502, json: { code: 'upstream_busy', message: 'The AI service Pulsar uses is having trouble right now.', ref: 'openai-503' } });
+  });
+  await page.goto('/app/workout/setup');
+  await answerSetupQuestions(page, ['get stronger', 'dumbbells', '3 days', 'none']);
+  await page.getByRole('button', { name: 'Make my routine!' }).click();
+
+  await expect(page.getByTestId('ai-error').getByText(/having trouble right now/)).toBeVisible();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByTestId('routine-build-progress').getByText('Your routine is ready')).toBeVisible();
+});
