@@ -94,7 +94,7 @@ test('Back steps out of a stacked confirmation to the chooser beneath it, then c
 
 test('Back closes the finish confirmation without leaving the workout', async ({ page }) => {
   await createRoutineFromTemplate(page, 'Strength Builder');
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: /^Start today's workout/ }).click();
   for (let set = 1; set <= 5; set++) {
     await page.getByRole('button', { name: `Start Set ${set}` }).click();
     await page.getByRole('button', { name: 'Complete 5 Reps' }).click();

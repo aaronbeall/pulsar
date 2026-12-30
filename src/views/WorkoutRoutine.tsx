@@ -12,6 +12,7 @@ import {
   Button,
   Flex,
   Heading,
+  Icon,
   IconButton,
   Menu,
   MenuButton,
@@ -23,7 +24,7 @@ import {
   useColorModeValue,
 } from '@chakra-ui/react';
 import React, { useMemo, useRef, useState } from 'react';
-import { FaChartBar, FaEdit, FaEllipsisV, FaInfoCircle, FaPlay, FaPlayCircle, FaPowerOff, FaStar, FaTimesCircle, FaTrash, FaFileExport, FaHistory } from 'react-icons/fa'; // Import icons
+import { FaBed, FaCheckCircle, FaPowerOff, FaEdit, FaEllipsisV, FaInfoCircle, FaPlay, FaStar, FaTimesCircle, FaTrash, FaFileExport, FaHistory } from 'react-icons/fa'; // Import icons
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { useUrlModal } from '../hooks/useUrlModal';
 import ExerciseDetailsDialog from '../components/ExerciseDetailsDialog'; // Import ExerciseDetailsDialog
@@ -260,18 +261,22 @@ const WorkoutRoutine: React.FC = () => {
                     onChange={toggleActiveState}
                   />
                 </Flex>
-                {/* Primary action */}
+                {/* Secondary: starting today's workout is the strip's primary action */}
                 <Button
                   leftIcon={<FaEdit />}
                   colorScheme="cyan"
-                  variant="solid"
+                  variant="outline"
                   size="sm"
-                  fontWeight="bold"
                   onClick={() => setIsEditing(isEditing ? false : true)}
                 >
                   Edit
                 </Button>
             </Flex>
+            {routine.active && (
+              <Box mt={4}>
+                <RoutineTodayAction routine={routine} />
+              </Box>
+            )}
           </Box>
           {hasActivity && (
             <Box borderTopWidth="1px" borderColor={cardBorder}>
@@ -291,12 +296,6 @@ const WorkoutRoutine: React.FC = () => {
       {/* AI Chat Interface */}
       <RoutineChat routine={routine} onEditManually={() => setIsEditing(true)} />
       <Box width="100%" maxWidth="1200px">
-        {/* Minimalistic routine status banner — hidden while editing, RoutineEditor's SaveBar takes over as the header */}
-        {!isEditing && routine.active && (
-          <Box mb={4}>
-            <RoutineStatusBanner routine={routine} />
-          </Box>
-        )}
         {activity.isOpen && (
           <RoutineActivityDrawer routine={routine} workouts={workouts} isOpen onClose={activity.close} />
         )}
@@ -397,131 +396,56 @@ const WorkoutRoutine: React.FC = () => {
   );
 };
 
-// Add this component above WorkoutRoutine
-const RoutineStatusBanner: React.FC<{ routine: Routine }> = ({ routine }) => {
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/**
+ * The routine's one primary action, part of its header strip: start, continue or look back on
+ * today's workout. On a rest day it's a quiet line naming the next workout instead of a button.
+ */
+const RoutineTodayAction: React.FC<{ routine: Routine }> = ({ routine }) => {
   const workouts = usePulsarStore(s => s.workouts);
   const navigate = useNavigate();
+  const muted = useColorModeValue('gray.600', 'gray.400');
   const today = new Date();
-  const todayDay = today.toLocaleDateString('en-US', { weekday: 'long' });
-  const todayWorkouts = workouts.filter(w => w.routineId === routine.id && new Date(w.startedAt).toDateString() === today.toDateString());
-  const isRestDay = !routine.dailySchedule.some(d => d.day === todayDay && d.exercises.length > 0);
-  const hasWorkouts = workouts.some(w => w.routineId === routine.id);
+  const todayIndex = today.getDay();
+  const todayPlan = routine.dailySchedule.find(d => d.day === WEEKDAYS[todayIndex] && d.exercises.length > 0);
+  const todayWorkout = workouts.find(w => w.routineId === routine.id && new Date(w.startedAt).toDateString() === today.toDateString());
 
-  // Use Chakra's color mode hook for theme-aware colors
-  const bgIcon = useColorModeValue(isRestDay ? 'gray.100' : 'green.50', isRestDay ? 'gray.700' : 'green.800');
-  const bg = useColorModeValue(isRestDay ? 'gray.50' : todayWorkouts.length > 0 ? 'green.50' : 'blue.50', isRestDay ? 'gray.800' : todayWorkouts.length > 0 ? 'green.900' : 'blue.900');
-  const border = useColorModeValue(isRestDay ? 'gray.200' : todayWorkouts.length > 0 ? 'green.200' : 'blue.200', isRestDay ? 'gray.700' : todayWorkouts.length > 0 ? 'green.700' : 'blue.700');
-  const todayWorkout = todayWorkouts[0];
-  const isTodayComplete = !!todayWorkout && !!todayWorkout.completedAt;
-  const isComplete = hasWorkouts && isTodayComplete;
-  const iconColor = isRestDay
-    ? useColorModeValue('gray.400', 'gray.500')
-    : isComplete
-      ? useColorModeValue('yellow.500', 'yellow.300')
-      : 'cyan.100';
-  const iconBg = isRestDay
-    ? useColorModeValue('gray.100', 'gray.700')
-    : isComplete
-      ? useColorModeValue('yellow.200', 'orange.400')
-      : useColorModeValue('cyan.600', 'blue.700');
-  const textColor = isRestDay
-    ? useColorModeValue('gray.600', 'gray.200')
-    : useColorModeValue('white', 'blue.50');
-
-  // Banner color logic for consistency with alerts
-  const isActive = !isRestDay && !isComplete;
-  const bannerBg = isRestDay
-    ? bg
-    : isComplete
-      ? 'linear(to-r, yellow.400, orange.400)'
-      : 'linear(to-r, cyan.500, blue.500)';
-  const bannerBoxShadow = isComplete ? '2xl' : 'xl';
-
-  return (
-    <Flex
-      p={hasWorkouts ? 4 : 3}
-      borderRadius="md"
-      align="center"
-      justify="space-between"
-      bgGradient={bannerBg}
-      borderWidth={1}
-      borderColor={border}
-      boxShadow={bannerBoxShadow}
-      gap={hasWorkouts ? undefined : 3}
-    >
-      <Flex align="center" gap={hasWorkouts ? 3 : 2}>
-        <Box
-          p={hasWorkouts ? 3 : 2}
-          borderRadius="full"
-          bg={iconBg}
-          color={iconColor}
-          boxShadow="md"
-          fontSize={hasWorkouts ? undefined : 'lg'}
-        >
-          {isRestDay
-            ? <FaPowerOff />
-            : isComplete
-              ? <FaChartBar />
-              : todayWorkouts.length > 0 && !isTodayComplete
-                ? <FaPlay />
-                : <FaPlayCircle />}
-        </Box>
-        <Flex direction="column">
-          <Text fontSize="xs" color={textColor} fontWeight="bold" letterSpacing="wide" textTransform="uppercase" mb={0.5}>
-            NEXT STEPS
-          </Text>
-          <Text fontSize="sm" color={textColor} fontWeight="medium">
-            Review, make changes
-            {isRestDay
-              ? ', and rest for your next workout.'
-              : hasWorkouts && isTodayComplete
-                ? ', and view your completed workout.'
-                : todayWorkouts.length > 0 && !isTodayComplete
-                  ? ", and continue today's workout."
-                  : ', and start your first workout.'}
-          </Text>
-        </Flex>
+  if (!todayPlan) {
+    const next = [1, 2, 3, 4, 5, 6, 7]
+      .map(n => routine.dailySchedule.find(d => d.day === WEEKDAYS[(todayIndex + n) % 7] && d.exercises.length > 0))
+      .find(Boolean);
+    return (
+      <Flex align="center" gap={2} color={muted} fontSize="sm" data-testid="routine-today">
+        <Icon as={FaBed} boxSize={4} />
+        <Text>
+          Rest day today.
+          {next && <> Next up: <Text as="span" fontWeight="semibold">{next.day}{next.kind ? `, ${next.kind}` : ''}</Text></>}
+        </Text>
       </Flex>
-      {!isRestDay && (
-        <Button
-          colorScheme={isComplete ? 'yellow' : 'cyan'}
-          size="sm"
-          variant={isComplete ? 'outline' : 'solid'}
-          leftIcon={
-            isComplete
-              ? <FaChartBar />
-              : todayWorkouts.length > 0 && !isTodayComplete
-                ? <FaPlay />
-                : <FaPlayCircle />
-          }
-          onClick={() => {
-            if (isComplete) {
-              if (todayWorkout) {
-                navigate(`/workout/session/${todayWorkout.id}`);
-              }
-            } else {
-              const startedWorkout = todayWorkouts.find(w => new Date(w.startedAt).toDateString() === today.toDateString());
-              if (startedWorkout) {
-                navigate(`/workout/session/${startedWorkout.id}`);
-              } else {
-                navigate(`/workout/session/?routineId=${routine.id}`);
-              }
-            }
-          }}
-        >
-          {isComplete
-            ? 'View'
-            : todayWorkouts.length > 0 && !isTodayComplete
-              ? 'Continue'
-              : 'Start'}
-        </Button>
-      )}
-      {isRestDay && (
-        <Tag colorScheme="gray" size="sm" fontWeight="bold">
-          Rest Day
-        </Tag>
-      )}
-    </Flex>
+    );
+  }
+
+  const done = !!todayWorkout?.completedAt;
+  const label = done ? "View today's workout" : todayWorkout ? "Continue today's workout" : "Start today's workout";
+  return (
+    <Button
+      w="100%"
+      size="lg"
+      colorScheme={done ? 'green' : 'cyan'}
+      variant={done ? 'outline' : 'solid'}
+      leftIcon={done ? <FaCheckCircle /> : <FaPlay />}
+      iconSpacing={3}
+      data-testid="routine-today"
+      onClick={() => navigate(todayWorkout ? `/workout/session/${todayWorkout.id}` : `/workout/session/?routineId=${routine.id}`)}
+    >
+      <Flex flex={1} justify="space-between" align="center" gap={3} minW={0}>
+        <Text as="span">{label}</Text>
+        {todayPlan.kind && (
+          <Text as="span" fontSize="sm" fontWeight="medium" opacity={0.8} noOfLines={1}>{todayPlan.kind}</Text>
+        )}
+      </Flex>
+    </Button>
   );
 };
 
