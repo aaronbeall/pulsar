@@ -69,6 +69,8 @@ const WorkoutRoutine: React.FC = () => {
   const proposals = useMemo(() => getPendingProposals({ changes: routine?.changes }), [routine?.changes]);
   const routineWorkouts = useMemo(() => workouts.filter(w => w.routineId === routine?.id), [workouts, routine?.id]);
   const routineAsList = useMemo(() => (routine ? [routine] : []), [routine]);
+  // Nothing to sum up until a workout on this routine is finished.
+  const hasActivity = routineWorkouts.some(w => w.completedAt);
 
   const dismissResponse = async (id: string) => {
     if (!routine) return;
@@ -278,7 +280,7 @@ const WorkoutRoutine: React.FC = () => {
         )}
         </Box>
         )}
-        {!isEditing && (
+        {!isEditing && hasActivity && (
           <Box mb={4}>
             <ActivitySummaryCard
               workouts={routineWorkouts}
@@ -286,7 +288,7 @@ const WorkoutRoutine: React.FC = () => {
               title="Activity"
               cta="Details"
               onOpen={() => activity.open()}
-              ended={!routine.active && routineWorkouts.length > 0}
+              ended={!routine.active}
             />
           </Box>
         )}

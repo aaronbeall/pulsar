@@ -19,6 +19,8 @@ test('creates a routine from a template and keeps it after a reload', async ({ p
   // The weekly schedule lists the template's days and exercises.
   await expect(page.getByText('Monday', { exact: true })).toBeVisible();
   await expect(page.getByText('Deadlift').first()).toBeVisible();
+  // Nothing to sum up yet, so there's no activity summary.
+  await expect(page.getByTestId('activity-summary')).toHaveCount(0);
 
   // Routines live in IndexedDB, so they survive a reload.
   await page.reload();
