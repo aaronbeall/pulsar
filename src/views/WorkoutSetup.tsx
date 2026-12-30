@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Box, Button, Flex, Heading, Input, Text, Skeleton, VStack, useColorModeValue, useToast } from '@chakra-ui/react';
+import { Alert, AlertDescription, AlertIcon, AlertTitle, Box, Button, Flex, Heading, Input, Text, Skeleton, VStack, useColorModeValue } from '@chakra-ui/react';
+import { useNavigate } from 'react-router-dom';
 import { usePulsarStore, useExercises } from '../store/pulsarStore';
 import { generateRoutine, createRoutineFromTemplate, createRoutineFromPlan } from '../services/routineBuilderService';
 import { workoutPrompts } from '../constants/prompts'; // Import reusable prompts
@@ -10,7 +11,7 @@ import { FaArrowRight, FaMagic, FaListUl } from 'react-icons/fa';
 import { RoutineTemplateChooser } from '../components/RoutineTemplateChooser';
 import { RoutinePlanBuilder } from '../components/RoutinePlanBuilder';
 import type { RoutinePlan } from '../services/routinePlanner/planRoutine';
-import { AIError } from '../services/ai';
+import { AIErrorHelp, describeAIError } from '../services/ai/errors';
 import { useAIGate } from '../hooks/useAIGate';
 import { useUrlModal } from '../hooks/useUrlModal';
 import { useSessionDraft } from '../hooks/useSessionDraft';
@@ -37,7 +38,9 @@ export const WorkoutSetup: React.FC = () => {
   // The no-AI planner: ?plan=1, so Back returns to the questions.
   const planBuilder = useUrlModal('plan');
   const inputRef = useRef<HTMLInputElement>(null);
-  const toast = useToast();
+  const navigate = useNavigate();
+  // Why the last AI build failed, shown above the buttons until the next try.
+  const [aiError, setAIError] = useState<AIErrorHelp | null>(null);
   // Signing in or subscribing from the AI gate leaves the site; coming back, building continues
   // by itself (the answers and step are kept in session drafts above).
   const aiGate = useAIGate({ key: 'setup-plan', kind: 'plan', onResume: () => handleNext() });
@@ -111,6 +114,7 @@ export const WorkoutSetup: React.FC = () => {
 
   const generateWithAI = async () => {
     setIsGeneratingWithAI(true);
+    setAIError(null);
     setBuild({ commentary: '', commentaryDone: false, plannedDays: [] });
     try {
       const { routine } = await generateRoutine(responses, exercises, addExercise, {
@@ -130,14 +134,8 @@ export const WorkoutSetup: React.FC = () => {
       setBuiltRoutine(routine);
     } catch (e) {
       setIsGeneratingWithAI(false);
-      // Stay on the last step with the answers intact so the user can retry or pick a template.
-      toast({
-        title: "Couldn't build your routine",
-        description: e instanceof AIError ? e.message : 'Something went wrong talking to the AI. Try again.',
-        status: 'error',
-        duration: 6000,
-        isClosable: true,
-      });
+      // Stay on the last step with the answers intact, and say what happened and what to do next.
+      setAIError(describeAIError(e));
     }
   };
 
@@ -238,8 +236,28 @@ export const WorkoutSetup: React.FC = () => {
         </Button>
       ) : (
         <Box w="100%" maxW="420px" textAlign="center">
+          {aiError && (
+            <Alert status="error" borderRadius="lg" textAlign="left" alignItems="flex-start" mb={3} data-testid="ai-error">
+              <AlertIcon mt={0.5} />
+              <Box>
+                <AlertTitle fontSize="sm">Couldn't build your routine</AlertTitle>
+                <AlertDescription fontSize="sm" display="block">
+                  {aiError.message}
+                  {!aiError.canRetry && !aiError.openSettings && ' You can still build one with the free Planner below.'}
+                </AlertDescription>
+                {aiError.openSettings && (
+                  <Button size="sm" variant="outline" colorScheme="red" mt={2} onClick={() => navigate('/settings')}>
+                    Open Settings
+                  </Button>
+                )}
+                {aiError.ref && (
+                  <Text fontSize="xs" opacity={0.75} mt={1}>Error code: {aiError.ref}</Text>
+                )}
+              </Box>
+            </Alert>
+          )}
           <Button colorScheme="cyan" size="lg" w="100%" onClick={handleNext} leftIcon={<FaMagic />} mb={2}>
-            Make my routine!
+            {aiError?.canRetry ? 'Try again' : 'Make my routine!'}
           </Button>
           <Text fontSize="sm" color={orTextColor} my={1} fontWeight="normal" letterSpacing="wider">
             or
