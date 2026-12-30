@@ -58,7 +58,7 @@ only when it is.
 **Hosted AI.** Signed-in accounts get Pulsar AI without their own key: `/api/ai/plan` and
 `/api/ai/edit` (`worker/ai/`) build the prompt with the app's own prompt code, reserve one
 call from the account's allowance, call OpenAI with Pulsar's key and stream the reply back.
-Allowances (free: 1 plan + 2 edits per account) and model prices are in
+Allowances (free: 2 plans + 10 edits per account) and model prices are in
 `worker/ai/plans.ts`; usage is in the `ai_usage` table.
 
 - Production setup: `npx wrangler secret put OPENAI_API_KEY` with a key from a dedicated

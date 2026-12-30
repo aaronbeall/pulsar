@@ -8,7 +8,7 @@ import { answerSetupQuestions } from './helpers';
 type Tier = 'free' | 'pulsar_ai';
 
 async function mockAccount(page: Page, tier: Tier, used = { plan: 0, edit: 0 }) {
-  const limits = tier === 'free' ? { plan: 1, edit: 2 } : { plan: 20, edit: 200 };
+  const limits = tier === 'free' ? { plan: 2, edit: 10 } : { plan: 20, edit: 200 };
   const billingCalls: { path: string; body: any }[] = [];
   await page.route('**/api/me', (route) =>
     route.fulfill({
@@ -32,7 +32,7 @@ async function mockAccount(page: Page, tier: Tier, used = { plan: 0, edit: 0 }) 
 }
 
 test('when the free AI is used up, the gate offers Pulsar AI and goes to Stripe Checkout', async ({ page }) => {
-  const calls = await mockAccount(page, 'free', { plan: 1, edit: 0 });
+  const calls = await mockAccount(page, 'free', { plan: 2, edit: 0 });
   await page.goto('/app/workout/setup');
   await answerSetupQuestions(page, ['get stronger', '', '', '']);
   await page.getByRole('button', { name: 'Make my routine!' }).click();
@@ -95,12 +95,12 @@ test('the menu shows the signed-in account and its plan', async ({ page }) => {
 });
 
 test('a free account can get Pulsar AI from the menu', async ({ page }) => {
-  await mockAccount(page, 'free', { plan: 1, edit: 0 });
+  await mockAccount(page, 'free', { plan: 2, edit: 0 });
   await page.goto('/app/');
   await page.getByRole('button', { name: 'Open menu' }).click();
   const account = page.getByTestId('menu-account');
   await expect(account.getByTestId('menu-plan')).toContainText('Free Pulsar AI');
-  await expect(account.getByTestId('menu-plan')).toContainText('0 plans and 2 edits left');
+  await expect(account.getByTestId('menu-plan')).toContainText('0 plans and 10 edits left');
   await account.getByRole('button', { name: 'Get Pulsar AI' }).click();
   await expect(page).toHaveURL(/\/app\/settings$/);
   await expect(page.getByTestId('account-card').getByTestId('upgrade')).toBeVisible();

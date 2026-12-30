@@ -46,7 +46,7 @@ describe('burst limit', () => {
   });
 
   it('explains a used-up allowance before the burst limit', () => {
-    expect(denyReason('free', 'edit', { ...counts, kindUsed: 2, inWindow: BURST_LIMIT.calls })).toBe('allowance_used');
+    expect(denyReason('free', 'edit', { ...counts, kindUsed: 10, inWindow: BURST_LIMIT.calls })).toBe('allowance_used');
   });
 
   it('reports the daily edit limit for subscribers', () => {

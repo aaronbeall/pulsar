@@ -114,7 +114,7 @@ test('returning from Google with no edits left reopens the adjustment gate', asy
   await page.route('**/api/me', route => route.fulfill({ json: {
     signInAvailable: true, hostedAI: true, billing: true,
     user: signedIn ? { id: 'u1', name: 'Ada', email: 'ada@example.com', image: null } : null,
-    ai: signedIn ? { tier: 'free', plan: { used: 1, limit: 1 }, edit: { used: 2, limit: 2 }, resetsAt: null } : null,
+    ai: signedIn ? { tier: 'free', plan: { used: 2, limit: 2 }, edit: { used: 10, limit: 10 }, resetsAt: null } : null,
   } }));
   await page.route('**/api/auth/**', route => route.fulfill({ json: {
     url: 'https://accounts.google.com/o/oauth2/v2/auth?client_id=e2e', redirect: true,
