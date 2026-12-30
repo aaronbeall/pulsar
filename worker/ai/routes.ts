@@ -17,9 +17,9 @@ type Env_ = { Bindings: Env };
 
 export const hostedAIAvailable = (env: Env) => Boolean(env.OPENAI_API_KEY);
 // OPENAI_URL is only for local testing against a fake OpenAI (see README).
-const openaiUrl = (env: Env) => (env as { OPENAI_URL?: string }).OPENAI_URL || OPENAI_URL;
-const modelFor = (env: Env) => env.AI_MODEL || DEFAULT_MODEL;
-const dailyBudgetMicros = (env: Env) => Math.round((Number(env.AI_DAILY_BUDGET_USD) || DEFAULT_DAILY_BUDGET_USD) * 1_000_000);
+export const openaiUrl = (env: Env) => (env as { OPENAI_URL?: string }).OPENAI_URL || OPENAI_URL;
+export const modelFor = (env: Env) => env.AI_MODEL || DEFAULT_MODEL;
+export const dailyBudgetMicros = (env: Env) => Math.round((Number(env.AI_DAILY_BUDGET_USD) || DEFAULT_DAILY_BUDGET_USD) * 1_000_000);
 
 /** The allowance shown in the app (part of /api/me). */
 export async function aiStatus(env: Env, user: SessionUser): Promise<UsageSummary | null> {

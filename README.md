@@ -105,6 +105,25 @@ retries) subscription switches the account to the Pulsar AI tier in `worker/ai/p
 - The deploy workflow creates the D1 database if needed and applies migrations on `main`
   only, so a PR's migration never touches production before it merges.
 
+### Health check and alerts
+
+Every hour a Cron Trigger (`triggers` in `wrangler.jsonc`) runs `worker/health/run.ts`. It
+makes a tiny OpenAI request with the live `AI_MODEL` (catches a retired model, a bad key or an
+empty balance), checks whether at least half of the last hour's hosted AI calls failed, and
+warns when today's spend reaches 80% of `AI_DAILY_BUDGET_USD`. A problem is logged with
+`console.error` and emailed through the `EMAIL` send-email binding: once when it starts, once
+a day while it lasts, and once when it clears (table `health_alert`). Workers Issues
+(`observability.issues`) groups errors and 5xx responses in the dashboard.
+
+- One-time setup: Email Routing must be on for `pulsarworkouts.app` (the sender is
+  `alerts@pulsarworkouts.app`), and the recipient must be a verified destination address
+  there. Add it as the production secret `ALERT_EMAIL`. Without it the check only logs.
+- Previews have no `EMAIL` binding or `ALERT_EMAIL`, so they never send alerts.
+- Try it locally: `npx wrangler dev --test-scheduled`, then open
+  http://localhost:8787/__scheduled.
+- It can't tell you the whole Worker is down. Point a free uptime monitor at `/api/health`
+  for that.
+
 ### Staging and PR previews
 
 Everything that isn't production is a [Cloudflare Preview](https://developers.cloudflare.com/workers/previews/)

@@ -18,7 +18,15 @@
   // Production domain. Its DNS must be on this Cloudflare account; deploy attaches it and
   // issues the certificate.
   "routes": [{ "pattern": "pulsarworkouts.app", "custom_domain": true }],
-  "observability": { "enabled": true },
+  // Workers Logs, plus Issues: Cloudflare groups uncaught exceptions, 5xx responses and
+  // console.error lines into issues (dashboard > Workers & Pages > pulsar > Observability).
+  "observability": { "enabled": true, "issues": { "enabled": true } },
+  // Hourly health check (worker/health/): a tiny OpenAI request, the last hour's failed AI
+  // calls and today's spend, emailed to ALERT_EMAIL when something's wrong.
+  "triggers": { "crons": ["0 * * * *"] },
+  // Sends the health check's emails. It can only send to addresses verified in this
+  // account's Email Routing (free there); ALERT_EMAIL must be one of them.
+  "send_email": [{ "name": "EMAIL" }],
   // Accounts and sessions (Better Auth), later plans and AI usage. No workout data.
   // No database_id: Wrangler finds (or creates) the database by name.
   "d1_databases": [
@@ -39,7 +47,8 @@
   },
   // Secrets (wrangler secret put, or .dev.vars locally): BETTER_AUTH_SECRET,
   // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, OPENAI_API_KEY, STRIPE_SECRET_KEY,
-  // STRIPE_WEBHOOK_SECRET. See README "Deploying".
+  // STRIPE_WEBHOOK_SECRET, ALERT_EMAIL (production only: where health check emails go).
+  // See README "Deploying".
 
   // Everything that isn't production is a Cloudflare Preview of this Worker (`wrangler
   // preview`): "staging", deployed from main, and "pr-<n>" for each PR. Nothing here is
