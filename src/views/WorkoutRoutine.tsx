@@ -24,7 +24,7 @@ import {
   useColorModeValue,
 } from '@chakra-ui/react';
 import React, { useMemo, useRef, useState } from 'react';
-import { FaBed, FaCheckCircle, FaPowerOff, FaEdit, FaEllipsisV, FaInfoCircle, FaPlay, FaStar, FaTimesCircle, FaTrash, FaFileExport, FaHistory } from 'react-icons/fa'; // Import icons
+import { FaBed, FaChartBar, FaCheckCircle, FaPlayCircle, FaPowerOff, FaEdit, FaEllipsisV, FaInfoCircle, FaPlay, FaStar, FaTimesCircle, FaTrash, FaFileExport, FaHistory } from 'react-icons/fa'; // Import icons
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { useUrlModal } from '../hooks/useUrlModal';
 import ExerciseDetailsDialog from '../components/ExerciseDetailsDialog'; // Import ExerciseDetailsDialog
@@ -272,12 +272,8 @@ const WorkoutRoutine: React.FC = () => {
                   Edit
                 </Button>
             </Flex>
-            {routine.active && (
-              <Box mt={4}>
-                <RoutineTodayAction routine={routine} />
-              </Box>
-            )}
           </Box>
+          {routine.active && <RoutineTodayAction routine={routine} />}
           {hasActivity && (
             <Box borderTopWidth="1px" borderColor={cardBorder}>
               <ActivitySummaryCard
@@ -293,8 +289,22 @@ const WorkoutRoutine: React.FC = () => {
           )}
         </Box>
       )}
+      {/* Editing happens in place: the editor's own header strip takes this one's spot, Pulsar AI stays below it. */}
+      {isEditing && (
+        <Box width="100%" maxWidth="1200px">
+          <RoutineEditor
+            initialRoutine={routine}
+            onSave={handleSave}
+            onSaveAs={handleSaveAs}
+            onRevert={handleRevert}
+            proposals={proposals}
+            onDecide={decideChange}
+            afterHeader={<RoutineChat routine={routine} onEditManually={() => setIsEditing(true)} />}
+          />
+        </Box>
+      )}
       {/* AI Chat Interface */}
-      <RoutineChat routine={routine} onEditManually={() => setIsEditing(true)} />
+      {!isEditing && <RoutineChat routine={routine} onEditManually={() => setIsEditing(true)} />}
       <Box width="100%" maxWidth="1200px">
         {activity.isOpen && (
           <RoutineActivityDrawer routine={routine} workouts={workouts} isOpen onClose={activity.close} />
@@ -317,16 +327,6 @@ const WorkoutRoutine: React.FC = () => {
               />
             )}
           </>
-        )}
-        {isEditing && routine && (
-          <RoutineEditor
-            initialRoutine={routine}
-            onSave={handleSave}
-            onSaveAs={handleSaveAs}
-            onRevert={handleRevert}
-            proposals={proposals}
-            onDecide={decideChange}
-          />
         )}
       </Box>
       <SwitchRoutineDialog
@@ -399,53 +399,81 @@ const WorkoutRoutine: React.FC = () => {
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /**
- * The routine's one primary action, part of its header strip: start, continue or look back on
- * today's workout. On a rest day it's a quiet line naming the next workout instead of a button.
+ * Next steps, as a section of the routine's header strip: what today holds, a line on what to
+ * do about it, and the one action that matters (start, continue or view today's workout).
+ * A rest day names the next workout instead of offering a button.
  */
 const RoutineTodayAction: React.FC<{ routine: Routine }> = ({ routine }) => {
   const workouts = usePulsarStore(s => s.workouts);
   const navigate = useNavigate();
-  const muted = useColorModeValue('gray.600', 'gray.400');
   const today = new Date();
   const todayIndex = today.getDay();
   const todayPlan = routine.dailySchedule.find(d => d.day === WEEKDAYS[todayIndex] && d.exercises.length > 0);
   const todayWorkout = workouts.find(w => w.routineId === routine.id && new Date(w.startedAt).toDateString() === today.toDateString());
-
-  if (!todayPlan) {
-    const next = [1, 2, 3, 4, 5, 6, 7]
-      .map(n => routine.dailySchedule.find(d => d.day === WEEKDAYS[(todayIndex + n) % 7] && d.exercises.length > 0))
-      .find(Boolean);
-    return (
-      <Flex align="center" gap={2} color={muted} fontSize="sm" data-testid="routine-today">
-        <Icon as={FaBed} boxSize={4} />
-        <Text>
-          Rest day today.
-          {next && <> Next up: <Text as="span" fontWeight="semibold">{next.day}{next.kind ? `, ${next.kind}` : ''}</Text></>}
-        </Text>
-      </Flex>
-    );
-  }
-
+  const anyDone = workouts.some(w => w.routineId === routine.id && w.completedAt);
   const done = !!todayWorkout?.completedAt;
-  const label = done ? "View today's workout" : todayWorkout ? "Continue today's workout" : "Start today's workout";
+  const state = !todayPlan ? 'rest' : done ? 'done' : todayWorkout ? 'continue' : 'start';
+
+  const tint = useColorModeValue(
+    state === 'rest' ? 'gray.50' : state === 'done' ? 'green.50' : 'cyan.50',
+    state === 'rest' ? 'whiteAlpha.50' : state === 'done' ? 'rgba(72,187,120,0.10)' : 'rgba(11,197,234,0.10)',
+  );
+  const accent = useColorModeValue(
+    state === 'rest' ? 'gray.500' : state === 'done' ? 'green.600' : 'cyan.700',
+    state === 'rest' ? 'gray.400' : state === 'done' ? 'green.300' : 'cyan.300',
+  );
+  const muted = useColorModeValue('gray.600', 'gray.300');
+  const edge = useColorModeValue('gray.200', 'gray.700');
+
+  const next = !todayPlan
+    ? [1, 2, 3, 4, 5, 6, 7]
+      .map(n => routine.dailySchedule.find(d => d.day === WEEKDAYS[(todayIndex + n) % 7] && d.exercises.length > 0))
+      .find(Boolean)
+    : undefined;
+
+  const heading = state === 'rest'
+    ? 'Rest day'
+    : `Today${todayPlan?.kind ? ` · ${todayPlan.kind}` : ''}`;
+  const line = state === 'rest'
+    ? (next ? `Recover today. Next up is ${next.day}${next.kind ? `, ${next.kind}` : ''}.` : 'Recover today.')
+    : state === 'done'
+      ? 'Done for today. Look back on it, or review the plan for next time.'
+      : state === 'continue'
+        ? "You're partway through. Pick up where you left off."
+        : anyDone
+          ? 'Review the plan below and start when you\'re ready.'
+          : 'Review the plan, make any changes, and start your first workout.';
+
   return (
-    <Button
-      w="100%"
-      size="lg"
-      colorScheme={done ? 'green' : 'cyan'}
-      variant={done ? 'outline' : 'solid'}
-      leftIcon={done ? <FaCheckCircle /> : <FaPlay />}
-      iconSpacing={3}
+    <Flex
+      align="center"
+      gap={3}
+      px={{ base: 5, md: 6 }}
+      py={4}
+      bg={tint}
+      borderTopWidth="1px"
+      borderColor={edge}
       data-testid="routine-today"
-      onClick={() => navigate(todayWorkout ? `/workout/session/${todayWorkout.id}` : `/workout/session/?routineId=${routine.id}`)}
     >
-      <Flex flex={1} justify="space-between" align="center" gap={3} minW={0}>
-        <Text as="span">{label}</Text>
-        {todayPlan.kind && (
-          <Text as="span" fontSize="sm" fontWeight="medium" opacity={0.8} noOfLines={1}>{todayPlan.kind}</Text>
-        )}
-      </Flex>
-    </Button>
+      <Box minW={0} flex={1}>
+        <Flex align="center" gap={1.5} color={accent} fontSize="xs" fontWeight="bold" textTransform="uppercase" letterSpacing="wider">
+          <Icon as={state === 'rest' ? FaBed : state === 'done' ? FaCheckCircle : FaPlayCircle} boxSize={3.5} />
+          <Text as="span" noOfLines={1}>{heading}</Text>
+        </Flex>
+        <Text fontSize="sm" color={muted} mt={1}>{line}</Text>
+      </Box>
+      {state !== 'rest' && (
+        <Button
+          flexShrink={0}
+          colorScheme={done ? 'green' : 'cyan'}
+          variant={done ? 'outline' : 'solid'}
+          leftIcon={done ? <FaChartBar /> : <FaPlay />}
+          onClick={() => navigate(todayWorkout ? `/workout/session/${todayWorkout.id}` : `/workout/session/?routineId=${routine.id}`)}
+        >
+          {done ? 'View' : todayWorkout ? 'Continue' : 'Start'}
+        </Button>
+      )}
+    </Flex>
   );
 };
 

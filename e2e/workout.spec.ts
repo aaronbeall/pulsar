@@ -3,7 +3,7 @@ import { completeAllSets, createRoutineFromTemplate, navTab } from './helpers';
 
 test('completes a full workout and sees it in Activity', async ({ page }) => {
   await createRoutineFromTemplate(page, 'Strength Builder');
-  await page.getByRole('button', { name: /^Start today's workout/ }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByText('Set 1 of 5')).toBeVisible();
 
   await page.getByRole('button', { name: 'Start Set 1' }).click();
@@ -26,7 +26,7 @@ test('completes a full workout and sees it in Activity', async ({ page }) => {
 
 test('a workout in progress survives a reload', async ({ page }) => {
   await createRoutineFromTemplate(page, 'Strength Builder');
-  await page.getByRole('button', { name: /^Start today's workout/ }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('button', { name: 'Start Set 1' }).click();
   await expect(page).toHaveURL(/\/workout\/session\/[\w-]+$/);
   const sessionUrl = page.url();
@@ -41,7 +41,7 @@ test('a workout in progress survives a reload', async ({ page }) => {
 
 test('finishing a workout early flags the skipped exercises', async ({ page }) => {
   await createRoutineFromTemplate(page, 'Strength Builder');
-  await page.getByRole('button', { name: /^Start today's workout/ }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
 
   // Finish appears once at least one exercise is done: work through the first one.
   for (let set = 1; set <= 5; set++) {
@@ -95,7 +95,7 @@ test('liking a routine from its card sticks', async ({ page }) => {
 
 test('opening a workout day without starting a set does not start it', async ({ page }) => {
   await createRoutineFromTemplate(page, 'Strength Builder');
-  await page.getByRole('button', { name: /^Start today's workout/ }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByText('Set 1 of 5')).toBeVisible();
   await expect(page.getByText('Not started yet')).toBeVisible();
   await expect(page).toHaveURL(/\/workout\/session\/?\?routineId=/);

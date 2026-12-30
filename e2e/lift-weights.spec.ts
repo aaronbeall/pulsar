@@ -3,7 +3,7 @@ import { completeAllSets, createRoutineFromTemplate, navTab } from './helpers';
 
 test('logs a weight on each set and sees the lift in Activity', async ({ page }) => {
   await createRoutineFromTemplate(page, 'Strength Builder');
-  await page.getByRole('button', { name: /^Start today's workout/ }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Deadlift' })).toBeVisible();
 
   // No weight by default: just a quiet "Set weight" link under Complete.
@@ -48,7 +48,7 @@ test('logs a weight on each set and sees the lift in Activity', async ({ page })
 
 test('the split arrow adjusts the reps done for a set', async ({ page }) => {
   await createRoutineFromTemplate(page, 'Strength Builder');
-  await page.getByRole('button', { name: /^Start today's workout/ }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('button', { name: 'Start Set 1' }).click();
 
   await expect(page.getByTestId('set-options-panel')).toBeHidden();

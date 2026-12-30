@@ -16,7 +16,7 @@ test('shares a finished workout as an image through the phone share sheet', asyn
   const sharedSoFar = () => page.evaluate(() => (window as unknown as { __shared: Shared[] }).__shared);
 
   await createRoutineFromTemplate(page, 'Strength Builder');
-  await page.getByRole('button', { name: /^Start today's workout/ }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await completeAllSets(page);
 
   await page.getByTestId('celebration-share').click();
@@ -55,7 +55,7 @@ test('without Web Share, Activity offers to save the image instead', async ({ pa
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
   });
   await createRoutineFromTemplate(page, 'Strength Builder');
-  await page.getByRole('button', { name: /^Start today's workout/ }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await completeAllSets(page);
   await page.getByRole('button', { name: 'Continue' }).click();
 
