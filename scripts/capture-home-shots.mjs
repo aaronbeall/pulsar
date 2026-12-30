@@ -21,11 +21,13 @@ const ROUTINE = {
   ],
 };
 
+// "Your call, every time": a sore shoulder, in the person's own words, and the change it brings.
+const SHOULDER_ASK = 'My shoulder hurts, can you swap the overhead press?';
 const CHANGE = {
-  commentary: 'Swapped Friday\'s squats for split squats so each leg works on its own, and added calf raises. Accept or reject each day.',
+  commentary: 'Sorry about the shoulder. I swapped Monday\'s Arnold press for a floor press, so nothing goes overhead. Accept it if it feels right.',
   patch: {
     dailySchedule: [
-      { op: 'setDay', day: 'Friday', kind: 'Lower Body', exercises: [{ name: 'Bulgarian Split Squat', sets: 3, reps: 10 }, { name: 'Romanian Deadlift', sets: 3, reps: 10 }, { name: 'Standing Calf Raises', sets: 3, reps: 15 }] },
+      { op: 'setDay', day: 'Monday', kind: 'Upper Push', exercises: [{ name: 'Dumbbell Bench Press', sets: 4, reps: 8 }, { name: 'Push-up', sets: 3, reps: 12 }, { name: 'Dumbbell Floor Press', sets: 3, reps: 10 }, { name: 'Plank', sets: 3, duration: 45 }] },
     ],
   },
 };
@@ -33,7 +35,7 @@ const CHANGE = {
 // A Wednesday late in the month, so there's room for a streak before it.
 const TODAY = new Date('2026-11-25T08:30:00-05:00');
 
-async function newPage(browser) {
+async function newPage(browser, time = TODAY) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
@@ -46,7 +48,7 @@ async function newPage(browser) {
   });
   const page = await context.newPage();
   await page.route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
-  await page.clock.install({ time: TODAY });
+  await page.clock.install({ time });
   await page.addInitScript(() => localStorage.setItem('pulsar:openaiApiKey', 'sk-shots'));
   // Headless Chromium has no Web Share; pretend it does, so the share sheet shows its phone look.
   await page.addInitScript(() => {
@@ -105,13 +107,20 @@ try {
 
   await mockAI(page, CHANGE);
   const input = page.getByPlaceholder('Suggest changes or ask a question...');
-  await input.fill('make leg day more single-leg, add calves');
+  await input.fill(SHOULDER_ASK);
   await input.press('Enter');
-  await page.getByText('Swapped Friday').first().waitFor();
+  await page.getByText('Sorry about the shoulder').first().waitFor();
   await page.waitForTimeout(800);
-  await page.locator('#routine-day-Friday').scrollIntoViewIfNeeded();
-  await page.evaluate(() => window.scrollBy(0, -120));
+  // The whole exchange on one screen: the ask, the reply and the suggested change under it.
+  // The chat box is a short scroller in the app; here it's as tall as the screen allows.
+  const chat = page.getByText(SHOULDER_ASK).locator('xpath=ancestor::div[contains(@class,"chakra-stack")][1]');
+  await chat.evaluate((el) => { el.style.maxHeight = '640px'; el.scrollTop = el.scrollHeight; });
+  await page.getByText('Pulsar AI', { exact: true }).first().evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await page.evaluate(() => window.scrollBy(0, -24));
   await shot(page, 'review');
+  // Accept it, so the editor below shows the routine as it now is.
+  await page.getByRole('button', { name: 'Accept all' }).first().click();
+  await page.getByRole('button', { name: 'Accept all' }).waitFor({ state: 'detached' });
 
   // The Pulsar Planner, for the "No AI" step: its own page, so the AI routine stays as is.
   {
@@ -215,18 +224,23 @@ try {
     await sharePage.close();
   }
 
-  // Log earlier workouts with dev mode's calendar tap (it reloads the page), to show a streak.
-  await page.goto(`${BASE}/app/?dev=1`);
-  for (const d of [2, 4, 6, 7, 9, 11, 13, 14, 16, 18, 20, 21, 23]) {
-    const cell = page.locator(`[title="Nov ${d}"]`).first();
-    await cell.waitFor({ timeout: 15000 });
-    await Promise.all([page.waitForEvent('load'), cell.click()]);
+  // Home's streak calendar, for the "Keep the streak" step: dev mode's "Long streak" test data
+  // on a Tuesday, a rest day, so the streak isn't waiting on today's workout.
+  {
+    const streakPage = await newPage(browser, new Date('2026-11-24T08:30:00-05:00'));
+    await streakPage.goto(`${BASE}/app/settings?dev=1`);
+    await streakPage.getByLabel('Test data preset').selectOption('long-streak');
+    await streakPage.getByRole('button', { name: 'Load Test Data' }).click();
+    await streakPage.getByRole('button', { name: 'Replace & Load' }).click();
+    await streakPage.waitForURL(/\/app\/?$/);
+    await streakPage.goto(`${BASE}/app/?dev=0`);
+    await streakPage.getByText('day streak').waitFor();
+    await streakPage.waitForTimeout(1500);
+    await streakPage.getByText('day streak').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await streakPage.evaluate(() => window.scrollBy(0, -200));
+    await shot(streakPage, 'streak');
+    await streakPage.close();
   }
-  await page.locator('[title="Nov 2"]').first().waitFor();
-  await page.waitForTimeout(1500);
-  await page.getByText('day streak').scrollIntoViewIfNeeded();
-  await page.evaluate(() => window.scrollBy(0, 330));
-  await shot(page, 'streak');
 
 } catch (err) {
   await page?.screenshot({ path: `${OUT}/_failure.png` }).catch(() => {});
