@@ -97,7 +97,11 @@ retries) subscription switches the account to the Pulsar AI tier in `worker/ai/p
   get the Pulsar AI tier and its limits with no Stripe subscription, and lose it when removed.
 - An account with an active subscription can't be deleted until it's cancelled, since
   deleting the account wouldn't stop Stripe billing.
-- Before taking real payments: publish a privacy policy and terms, and switch to live keys.
+- Production takes real payments: live price ids in `wrangler.jsonc`, the live `sk_live_...`
+  key and the live webhook's `whsec_...` in Worker settings. The price ids and the key must
+  come from the same mode, so change them together (set the secrets, then merge the ids).
+  Test-mode subscription rows can't carry over to live mode: delete them from production's
+  `subscription` table when switching, since checkout reuses a stored Stripe customer id.
 - The deploy workflow creates the D1 database if needed and applies migrations on `main`
   only, so a PR's migration never touches production before it merges.
 
@@ -114,7 +118,7 @@ without touching production's database, keys or money.
 | Address | `pulsarworkouts.app` | `staging-pulsar.metamodernmonkey.workers.dev` | `pr-<n>-pulsar.metamodernmonkey.workers.dev`, linked on the PR |
 | Database | `pulsar` | `pulsar-staging` | `pulsar-staging` (shared) |
 | Secrets | Worker settings | Previews base config | Previews base config |
-| Stripe | Test now, live at launch | Always test mode | Always test mode |
+| Stripe | Live mode | Always test mode | Always test mode |
 | Deploys | Push to `main` | Push to `main`, or a manual run | Every push to the PR |
 
 - **Sign-in on previews.** Google only redirects to registered addresses, so PR previews sign
