@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { currentUser, type SessionUser } from '../session';
 import { AIKind } from './plans';
+import { isReasoningModel } from '../../src/services/ai/models';
 import { BadRequest, messagesFor } from './request';
 import { classifyUpstreamError } from './upstream';
 import { usageTap } from './stream';
@@ -11,7 +12,7 @@ import { getTier, release, reserve, settle, spentToday, usageSummary, UsageSumma
 // the app reads it exactly like a bring-your-own-key reply.
 
 const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
-const DEFAULT_MODEL = 'gpt-5-mini';
+const DEFAULT_MODEL = 'gpt-6-luna';
 const DEFAULT_DAILY_BUDGET_USD = 10;
 
 type Env_ = { Bindings: Env };
@@ -94,7 +95,7 @@ for (const kind of ['plan', 'edit'] as AIKind[]) {
           response_format: { type: 'json_object' },
           stream: true,
           stream_options: { include_usage: true },
-          ...(/^(gpt-5|o\d)/.test(model) ? { reasoning_effort: 'low' } : {}),
+          ...(isReasoningModel(model) ? { reasoning_effort: 'low' } : {}),
           user: userId, // lets OpenAI attribute abuse to an account
         }),
       });

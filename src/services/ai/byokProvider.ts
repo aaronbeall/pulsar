@@ -1,5 +1,6 @@
 import { DEFAULT_OPENAI_MODEL, getOpenAiApiKey, getOpenAiModel } from '../../store/aiSettingsStore';
 import { ownKeyError } from './errors';
+import { isReasoningModel } from './models';
 import { normalizeChangeResponse, normalizeRoutineResponse } from './normalize';
 import { buildChangeMessages, buildRoutineMessages, OpenAIMessage } from './prompts';
 import { commentaryStreamer, readStreamedContent } from './streaming';
@@ -8,11 +9,6 @@ import { AIChangeResponse, AIError, AIProvider, AIRoutineResponse, StreamOptions
 export { buildChangeMessages } from './prompts';
 
 const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
-// gpt-5 and o-series models are reasoning models: they accept reasoning_effort, and a low
-// setting keeps a routine generation to a few seconds. Older models reject the parameter.
-function isReasoningModel(model: string) {
-  return /^(gpt-5|o\d)/.test(model);
-}
 
 async function readOpenAIError(res: Response): Promise<{ message?: string; code?: string }> {
   try {
