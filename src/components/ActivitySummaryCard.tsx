@@ -85,6 +85,8 @@ interface ActivitySummaryCardProps {
   showStreak?: boolean;
   /** For a retired routine: its streak is where it ended, not a live one. */
   ended?: boolean;
+  /** Sits inside a strip that already draws the surface and edges (the routine page's header). */
+  embedded?: boolean;
 }
 
 /**
@@ -93,7 +95,7 @@ interface ActivitySummaryCardProps {
  * neutral everything else. The whole band is tappable.
  */
 const ActivitySummaryCard: React.FC<ActivitySummaryCardProps> = ({
-  workouts, routines, title = 'Activity', to, onOpen, cta = 'See all', showStreak = true, ended = false,
+  workouts, routines, title = 'Activity', to, onOpen, cta = 'See all', showStreak = true, ended = false, embedded = false,
 }) => {
   const summary = useMemo(() => getActivitySummary(workouts, routines), [workouts, routines]);
   const live = !ended && summary.status !== 'expired' && summary.streak > 0;
@@ -123,7 +125,16 @@ const ActivitySummaryCard: React.FC<ActivitySummaryCardProps> = ({
   ].filter(Boolean).join(' · ');
   const showBest = summary.best > 0 && (showStreak ? summary.best > summary.streak : true);
 
-  const frame = {
+  const frame = embedded ? {
+    display: 'block',
+    w: '100%',
+    textAlign: 'left',
+    px: { base: 5, md: 6 },
+    py: 4,
+    transition: 'background 0.2s',
+    _active: { bg: pressed },
+    'data-testid': 'activity-summary',
+  } as const : {
     display: 'block',
     textAlign: 'left',
     bg: surface,

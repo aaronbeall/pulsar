@@ -155,6 +155,139 @@ const WorkoutRoutine: React.FC = () => {
           <BreadcrumbLink>Routine</BreadcrumbLink>
         </BreadcrumbItem>
       </Breadcrumb>
+      {/* The routine's header strip: what it is, what you can do with it, and how it's going. The plan follows below. */}
+      {!isEditing && (
+        <Box
+          w={{ base: '100vw', md: '100%' }}
+          ml={{ base: 'calc(50% - 50vw)', md: 0 }}
+          maxW={{ md: '1200px' }}
+          alignSelf={{ base: 'flex-start', md: 'center' }}
+          bg={cardBg}
+          borderTopWidth="1px"
+          borderBottomWidth="1px"
+          borderLeftWidth={{ base: 0, md: '1px' }}
+          borderRightWidth={{ base: 0, md: '1px' }}
+          borderColor={cardBorder}
+          borderRadius={{ base: 0, md: '2xl' }}
+          mb={4}
+        >
+          <Box px={{ base: 5, md: 6 }} pt={4} pb={hasActivity ? 4 : 5}>
+            <Flex justify="space-between" align="flex-start" gap={2}>
+              <Heading fontSize={{ base: 'xl', sm: '2xl' }} bgGradient="linear(to-r, cyan.400, blue.500)" bgClip="text" display="flex" minW={0} alignItems="center" gap={2}>
+                {routine.name}
+                {routine.favorite && (
+                  <Box as="span" color="yellow.400" ml={1} fontSize="1.1em" title="Favorite">
+                    <FaStar />
+                  </Box>
+                )}
+              </Heading>
+                <Menu>
+                  <MenuButton
+                    as={IconButton}
+                    icon={<FaEllipsisV />}
+                    variant="ghost"
+                    size="sm"
+                    aria-label="More options"
+                    flexShrink={0}
+                  />
+                  <PortalMenuList shadow="lg">
+                    {/* Always reachable here: the activity part of the header hides until there's activity, but plan history is there from day one. */}
+                    <MenuItem icon={<FaHistory />} onClick={() => activity.open()}>
+                      Activity & history
+                    </MenuItem>
+                    <MenuItem
+                      icon={<FaFileExport />} // Use export icon
+                      onClick={() => exportDialog.open(routine.id)}
+                    >
+                      Export...
+                    </MenuItem>
+                    <MenuItem
+                      icon={<Box as={FaStar} color={routine.favorite ? 'yellow.500' : 'gray.400'} />}
+                      onClick={async () => {
+                        await updateRoutine({ ...routine, favorite: !routine.favorite });
+                      }}
+                    >
+                      {routine.favorite ? 'Remove from favorites' : 'Add to favorites'}
+                    </MenuItem>
+                    <MenuItem
+                      icon={<FaTrash />}
+                      color="red.500"
+                      onClick={() => deleteDialog.open(routine.id)}
+                    >
+                      Delete
+                    </MenuItem>
+                  </PortalMenuList>
+                </Menu>
+            </Flex>
+            {proposals.description ? (
+              <Box mt={3}>
+                <DescriptionProposalPanel
+                  current={routine.description}
+                  proposed={proposals.description.text}
+                  onAccept={() => decideChange(proposals.description!.change.id, ['description'], 'accepted')}
+                  onReject={() => decideChange(proposals.description!.change.id, ['description'], 'rejected')}
+                />
+              </Box>
+            ) : routine.description && (
+              <Text fontSize="sm" color={mutedColor} fontStyle="italic" mt={3}>
+                {routine.description}
+              </Text>
+            )}
+            <Flex gap={3} align="center" mt={3}>
+                {/* Status, not an action — set apart as a chip rather than a button */}
+                <Flex
+                  gap={2}
+                  align="center"
+                  pl={3}
+                  pr={2}
+                  py={1}
+                  borderRadius="full"
+                  bg={routine.active ? 'green.50' : 'gray.100'}
+                  borderWidth="1px"
+                  borderColor={routine.active ? 'green.200' : 'gray.200'}
+                  _dark={{
+                    bg: routine.active ? 'rgba(72,187,120,0.12)' : 'gray.700',
+                    borderColor: routine.active ? 'green.700' : 'gray.600',
+                  }}
+                >
+                  <Text fontSize="sm" fontWeight="medium" color={routine.active ? 'green.700' : 'gray.500'} _dark={{ color: routine.active ? 'green.300' : 'gray.400' }}>
+                    Active
+                  </Text>
+                  <Switch
+                    colorScheme="green"
+                    size="sm"
+                    isChecked={routine.active}
+                    onChange={toggleActiveState}
+                  />
+                </Flex>
+                {/* Primary action */}
+                <Button
+                  leftIcon={<FaEdit />}
+                  colorScheme="cyan"
+                  variant="solid"
+                  size="sm"
+                  fontWeight="bold"
+                  onClick={() => setIsEditing(isEditing ? false : true)}
+                >
+                  Edit
+                </Button>
+            </Flex>
+          </Box>
+          {hasActivity && (
+            <Box borderTopWidth="1px" borderColor={cardBorder}>
+              <ActivitySummaryCard
+                workouts={routineWorkouts}
+                routines={routineAsList}
+                title="Activity"
+                cta="Details"
+                onOpen={() => activity.open()}
+                ended={!routine.active}
+                embedded
+              />
+            </Box>
+          )}
+        </Box>
+      )}
       {/* AI Chat Interface */}
       <RoutineChat routine={routine} onEditManually={() => setIsEditing(true)} />
       <Box width="100%" maxWidth="1200px">
@@ -162,138 +295,6 @@ const WorkoutRoutine: React.FC = () => {
         {!isEditing && routine.active && (
           <Box mb={4}>
             <RoutineStatusBanner routine={routine} />
-          </Box>
-        )}
-        {!isEditing && (
-        <Box
-          position="relative"
-          bg={cardBg}
-          borderWidth="1px"
-          borderColor={cardBorder}
-          borderRadius="xl"
-          boxShadow="sm"
-          p={{ base: 4, sm: 5 }}
-          mb={6}
-        >
-        <Flex
-          direction={{ base: 'column', sm: 'row' }}
-          justify="space-between"
-          align={{ base: 'stretch', sm: 'center' }}
-          gap={3}
-        >
-          <Heading fontSize={{ base: 'xl', sm: '2xl' }} bgGradient="linear(to-r, cyan.400, blue.500)" bgClip="text" display="flex" alignItems="center" gap={2} pr={{ base: 10, sm: 0 }}>
-            {routine.name}
-            {routine.favorite && (
-              <Box as="span" color="yellow.400" ml={1} fontSize="1.1em" title="Favorite">
-                <FaStar />
-              </Box>
-            )}
-          </Heading>
-          <Flex gap={3} align="center" justify={{ base: 'flex-start', sm: 'flex-end' }}>
-            {/* Status, not an action — set apart as a chip rather than a button */}
-            <Flex
-              gap={2}
-              align="center"
-              pl={3}
-              pr={2}
-              py={1}
-              borderRadius="full"
-              bg={routine.active ? 'green.50' : 'gray.100'}
-              borderWidth="1px"
-              borderColor={routine.active ? 'green.200' : 'gray.200'}
-              _dark={{
-                bg: routine.active ? 'rgba(72,187,120,0.12)' : 'gray.700',
-                borderColor: routine.active ? 'green.700' : 'gray.600',
-              }}
-            >
-              <Text fontSize="sm" fontWeight="medium" color={routine.active ? 'green.700' : 'gray.500'} _dark={{ color: routine.active ? 'green.300' : 'gray.400' }}>
-                Active
-              </Text>
-              <Switch
-                colorScheme="green"
-                size="sm"
-                isChecked={routine.active}
-                onChange={toggleActiveState}
-              />
-            </Flex>
-            {/* Primary action */}
-            <Button
-              leftIcon={<FaEdit />}
-              colorScheme="cyan"
-              variant="solid"
-              size="sm"
-              fontWeight="bold"
-              onClick={() => setIsEditing(isEditing ? false : true)}
-            >
-              Edit
-            </Button>
-            <Menu>
-              <MenuButton
-                as={IconButton}
-                icon={<FaEllipsisV />}
-                variant="ghost"
-                size="sm"
-                aria-label="More options"
-                position={{ base: 'absolute', sm: 'static' }}
-                top={{ base: 4, sm: 0 }}
-                right={{ base: 4, sm: 0 }}
-              />
-              <PortalMenuList shadow="lg">
-                {/* Always reachable here: the summary band hides until there's activity, but plan history is there from day one. */}
-                <MenuItem icon={<FaHistory />} onClick={() => activity.open()}>
-                  Activity & history
-                </MenuItem>
-                <MenuItem
-                  icon={<FaFileExport />} // Use export icon
-                  onClick={() => exportDialog.open(routine.id)}
-                >
-                  Export...
-                </MenuItem>
-                <MenuItem
-                  icon={<Box as={FaStar} color={routine.favorite ? 'yellow.500' : 'gray.400'} />}
-                  onClick={async () => {
-                    await updateRoutine({ ...routine, favorite: !routine.favorite });
-                  }}
-                >
-                  {routine.favorite ? 'Remove from favorites' : 'Add to favorites'}
-                </MenuItem>
-                <MenuItem
-                  icon={<FaTrash />}
-                  color="red.500"
-                  onClick={() => deleteDialog.open(routine.id)}
-                >
-                  Delete
-                </MenuItem>
-              </PortalMenuList>
-            </Menu>
-          </Flex>
-        </Flex>
-        {proposals.description ? (
-          <Box mt={3}>
-            <DescriptionProposalPanel
-              current={routine.description}
-              proposed={proposals.description.text}
-              onAccept={() => decideChange(proposals.description!.change.id, ['description'], 'accepted')}
-              onReject={() => decideChange(proposals.description!.change.id, ['description'], 'rejected')}
-            />
-          </Box>
-        ) : routine.description && (
-          <Text fontSize="sm" color={mutedColor} fontStyle="italic" mt={3}>
-            {routine.description}
-          </Text>
-        )}
-        </Box>
-        )}
-        {!isEditing && hasActivity && (
-          <Box mb={4}>
-            <ActivitySummaryCard
-              workouts={routineWorkouts}
-              routines={routineAsList}
-              title="Activity"
-              cta="Details"
-              onOpen={() => activity.open()}
-              ended={!routine.active}
-            />
           </Box>
         )}
         {activity.isOpen && (
