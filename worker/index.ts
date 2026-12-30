@@ -5,7 +5,6 @@ import { billingAvailable, billingRoutes } from './billing/routes';
 import { getSubscription } from './billing/subscription';
 import { currentUser } from './session';
 import { fallbackFor } from './fallback';
-import { runHealthCheck } from './health/run';
 
 // The site's Worker. Cloudflare serves files from dist/ before this runs, so it only sees
 // the API (/api/...) and paths with no matching file (see fallback.ts).
@@ -59,10 +58,4 @@ app.notFound(async (c) => {
   }
 });
 
-export default {
-  fetch: app.fetch,
-  // Hourly cron (wrangler.jsonc triggers): see worker/health/run.ts.
-  scheduled(_controller, env, ctx) {
-    ctx.waitUntil(runHealthCheck(env));
-  },
-} satisfies ExportedHandler<Env>;
+export default app satisfies ExportedHandler<Env>;

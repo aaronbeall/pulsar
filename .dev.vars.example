@@ -21,6 +21,6 @@ STRIPE_PRICE_YEARLY=
 # Comma-separated emails that get Pulsar AI free (the owner, testers). A secret, not a var, so
 # no one's email lands in the repo. Leave empty.
 COMPED_EMAILS=
-# Where the hourly health check emails problems (worker/health/). A secret, set on production
+# Where alerts about broken Pulsar AI are emailed (worker/alerts.ts). A secret, set on production
 # only, and it must be a verified Email Routing destination. Leave empty.
 ALERT_EMAIL=

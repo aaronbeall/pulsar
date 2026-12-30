@@ -105,24 +105,24 @@ retries) subscription switches the account to the Pulsar AI tier in `worker/ai/p
 - The deploy workflow creates the D1 database if needed and applies migrations on `main`
   only, so a PR's migration never touches production before it merges.
 
-### Health check and alerts
+### Alerts when Pulsar AI breaks
 
-Every hour a Cron Trigger (`triggers` in `wrangler.jsonc`) runs `worker/health/run.ts`. It
-makes a tiny OpenAI request with the live `AI_MODEL` (catches a retired model, a bad key or an
-empty balance), checks whether at least half of the last hour's hosted AI calls failed, and
-warns when today's spend reaches 80% of `AI_DAILY_BUDGET_USD`. A problem is logged with
-`console.error` and emailed through the `EMAIL` send-email binding: once when it starts, once
-a day while it lasts, and once when it clears (table `health_alert`). Workers Issues
-(`observability.issues`) groups errors and 5xx responses in the dashboard.
+`worker/alerts.ts` emails the owner when real use shows hosted AI is broken, not just having a
+hiccup: a call OpenAI rejected as `upstream_down` (retired model, revoked key, empty balance,
+a rejected request; see `worker/ai/upstream.ts`), or the daily budget's circuit breaker
+turning hosted AI off. Passing trouble (`upstream_busy`: OpenAI outages, rate limits,
+timeouts) never alerts. There's no polling and no test request, so it costs nothing. Each kind
+of failure (its `ref`, e.g. `openai-404-model_not_found`) is emailed at most once a day while
+it keeps happening (table `alert`). Workers Issues (`observability.issues`) also groups
+errors and 5xx responses in the dashboard.
 
 - One-time setup: Email Routing must be on for `pulsarworkouts.app` (the sender is
   `alerts@pulsarworkouts.app`), and the recipient must be a verified destination address
-  there. Add it as the production secret `ALERT_EMAIL`. Without it the check only logs.
+  there. Add it as the production secret `ALERT_EMAIL`. Without it, alerts are only logged
+  (`[pulsar-alert]`).
 - Previews have no `EMAIL` binding or `ALERT_EMAIL`, so they never send alerts.
-- Try it locally: `npx wrangler dev --test-scheduled`, then open
-  http://localhost:8787/__scheduled.
-- It can't tell you the whole Worker is down. Point a free uptime monitor at `/api/health`
-  for that.
+- It only notices failures when someone uses hosted AI, and it can't tell you the whole Worker
+  is down. A free uptime monitor on `/api/health` covers the latter.
 
 ### Staging and PR previews
 
