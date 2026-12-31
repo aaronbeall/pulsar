@@ -6,7 +6,7 @@ import { useInstallPromptStore } from '../store/installPromptStore';
 import { useInstallSheet, useIOSInstallAdvice } from './InstallSheet';
 
 const InstallAppAlert: React.FC = () => {
-  const { deferredPrompt, isInstalled, dismissed, dismiss, promptInstall } = useInstallPromptStore();
+  const { deferredPrompt, isInstalled, dismissed, dismiss, promptInstall, browserLabel } = useInstallPromptStore();
   const iosAdvice = useIOSInstallAdvice();
   const installSheet = useInstallSheet();
   const { pathname } = useLocation();
@@ -89,7 +89,7 @@ const InstallAppAlert: React.FC = () => {
                 {!showIOSInstructions
                   ? 'Add to your home screen for offline, full-screen access.'
                   : iosAdvice === 'install-first'
-                    ? 'The Home Screen app keeps its own data, apart from Safari, so start there.'
+                    ? `The Home Screen app keeps its own data, apart from ${browserLabel}, so start there.`
                     : 'The Home Screen app keeps its own data. A backup brings yours along.'}
               </Text>
               {showIOSInstructions && (

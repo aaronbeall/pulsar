@@ -44,7 +44,7 @@ const Home: React.FC = () => {
   // first. In the installed app, someone who started in Safari restores their backup.
   const iosAdvice = useIOSInstallAdvice();
   const installSheet = useInstallSheet();
-  const { isIOS, isInstalled } = useInstallPromptStore();
+  const { isIOS, isInstalled, browserLabel } = useInstallPromptStore();
   const restore = useRestoreBackup();
 
   const activeRoutines = useMemo(() => routines.filter(r => r.active), [routines]);
@@ -143,7 +143,7 @@ const Home: React.FC = () => {
               {iosAdvice === 'install-first' ? (
                 <>
                   <Text color={mutedColor} mb={6}>
-                    Install Pulsar before you start. On iPhone, the Home Screen app keeps its own data, apart from Safari.
+                    Install Pulsar before you start. On iPhone, the Home Screen app keeps its own data, apart from {browserLabel}.
                   </Text>
                   <Flex direction="column" gap={3}>
                     <Button
@@ -159,7 +159,7 @@ const Home: React.FC = () => {
                       Install Pulsar First
                     </Button>
                     <Button size="md" variant="ghost" minH="44px" onClick={() => navigate('/workout')}>
-                      Start here in Safari instead
+                      Start here in {browserLabel} instead
                     </Button>
                   </Flex>
                 </>
@@ -180,7 +180,7 @@ const Home: React.FC = () => {
                   </Button>
                   <Box mt={4}>
                     {isIOS && isInstalled && (
-                      <Text fontSize="sm" color={mutedColor} mb={1}>Started in Safari?</Text>
+                      <Text fontSize="sm" color={mutedColor} mb={1}>Started in your browser?</Text>
                     )}
                     <Button size="sm" variant="ghost" minH="44px" leftIcon={<FaUpload />} onClick={restore.chooseFile}>
                       Restore a backup

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { iosInstallAdvice, isIOSDevice } from './installAdvice';
+import { iosBrowserLabel, iosInstallAdvice, isIOSDevice } from './installAdvice';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1';
 const IPAD_AS_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15';
@@ -20,6 +20,19 @@ describe('isIOSDevice', () => {
     expect(isIOSDevice(IPAD_AS_MAC, 'MacIntel', 0)).toBe(false);
     expect(isIOSDevice(IPAD_AS_MAC, 'MacIntel', undefined)).toBe(false);
     expect(isIOSDevice(ANDROID, 'Linux armv8l', 5)).toBe(false);
+  });
+});
+
+describe('iosBrowserLabel', () => {
+  it('names Safari, including iPads that report as Macs', () => {
+    expect(iosBrowserLabel(IPHONE)).toBe('Safari');
+    expect(iosBrowserLabel(IPAD_AS_MAC)).toBe('Safari');
+  });
+
+  it('says "your browser" for Chrome, Firefox and others on iPhone', () => {
+    expect(iosBrowserLabel(IPHONE_CHROME)).toBe('your browser');
+    expect(iosBrowserLabel(IPHONE.replace('Version/18.2', 'FxiOS/133.0'))).toBe('your browser');
+    expect(iosBrowserLabel(IPHONE.replace('Safari/604.1', 'EdgiOS/131.0 Safari/604.1'))).toBe('your browser');
   });
 });
 

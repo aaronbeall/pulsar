@@ -62,7 +62,7 @@ test('the installed iPhone app offers to restore a backup made in Safari', async
   });
   await page.goto('/app/');
   await expect(page.getByText('Get started by creating your first workout routine.')).toBeVisible();
-  await expect(page.getByText('Started in Safari?')).toBeVisible();
+  await expect(page.getByText('Started in your browser?')).toBeVisible();
   await expect(page.getByTestId('install-banner-how')).toHaveCount(0);
 
   const backup = {
@@ -79,4 +79,18 @@ test('the installed iPhone app offers to restore a backup made in Safari', async
   await dialog.getByRole('button', { name: 'Replace & Restore' }).click();
   await expect(page.getByText('Backup restored')).toBeVisible();
   await expect(page.getByText('Welcome to Pulsar!')).toHaveCount(0);
+});
+
+test.describe('in Chrome on iPhone', () => {
+  test.use({ userAgent: IPHONE_SAFARI.replace('Version/18.2', 'CriOS/131.0.6778.73') });
+
+  test('the install copy says "your browser" instead of Safari', async ({ page }) => {
+    await page.goto('/app/');
+    await expect(page.getByText('keeps its own data, apart from your browser.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start here in your browser instead' })).toBeVisible();
+    await page.getByRole('button', { name: 'Install Pulsar First' }).click();
+    const sheet = page.getByTestId('install-sheet');
+    await expect(sheet).toContainText('apart from your browser');
+    await expect(sheet).not.toContainText('Safari');
+  });
 });
