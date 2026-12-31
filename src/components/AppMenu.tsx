@@ -7,6 +7,7 @@ import {
 import type { UrlModal } from '../hooks/useUrlModal';
 import { useAccount } from '../hooks/useAccount';
 import { useInstallPromptStore } from '../store/installPromptStore';
+import { useInstallSheet, useIOSInstallAdvice } from './InstallSheet';
 import { useOpenAiApiKey } from '../store/aiSettingsStore';
 import { signInWithGoogle } from '../services/account';
 import { ENERGY_GRADIENT } from './UpgradeButtons';
@@ -49,20 +50,24 @@ const DarkModeRow = ({ colorScheme }: { colorScheme: string }) => {
 };
 
 /** Install Pulsar, first thing in the menu until the app is installed. */
-const InstallButton = ({ onDone }: { onDone: () => void }) => {
-  const { deferredPrompt, isInstalled, isIOS, promptInstall } = useInstallPromptStore();
+const InstallButton = ({ onDone }: { onDone: () => Promise<void> }) => {
+  const { deferredPrompt, isInstalled, promptInstall } = useInstallPromptStore();
+  const iosAdvice = useIOSInstallAdvice();
+  const installSheet = useInstallSheet();
   const toast = useToast();
   const canPrompt = !!deferredPrompt;
-  if (isInstalled || !(canPrompt || isIOS)) return null;
+  if (isInstalled || !(canPrompt || iosAdvice !== 'none')) return null;
 
   const handleClick = async () => {
     if (canPrompt) {
       const outcome = await promptInstall();
       if (outcome === 'accepted') toast({ title: 'Installing Pulsar...', status: 'success', duration: 2000, isClosable: true });
+      await onDone();
     } else {
-      toast({ title: 'Install Pulsar', description: 'Tap the Share icon, then "Add to Home Screen".', status: 'info', duration: 6000, isClosable: true });
+      // iPhone/iPad: the sheet walks through Add to Home Screen, and carrying data over.
+      await onDone();
+      await installSheet.open();
     }
-    onDone();
   };
 
   return (
@@ -80,7 +85,9 @@ const InstallButton = ({ onDone }: { onDone: () => void }) => {
         <Box minW={0}>
           <Text fontWeight="bold" lineHeight="short">Install Pulsar</Text>
           <Text fontSize="xs" opacity={0.9}>
-            {canPrompt ? 'Full screen on your home screen, works offline' : 'Tap Share, then "Add to Home Screen"'}
+            {canPrompt
+              ? 'Full screen on your home screen, works offline'
+              : iosAdvice === 'move-data' ? 'Bring your routines along with a backup' : 'Best done before you build a routine'}
           </Text>
         </Box>
       </Flex>
@@ -199,7 +206,7 @@ interface AppMenuProps {
 const AppMenu = ({ menu, colorScheme }: AppMenuProps) => {
   return (
     <>
-      <InstallButton onDone={() => menu.close()} />
+      <InstallButton onDone={menu.close} />
       <AccountSummary menu={menu} />
 
       {/* Hidden when nothing is above it (installed, and no sign-in on this site) */}

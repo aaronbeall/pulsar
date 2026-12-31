@@ -25,6 +25,9 @@ you can keep `npx vite preview --port 4173` open between runs (rebuild after app
   the lift in Activity's Your lifts card and its progress.
 - `data-safety.spec.ts`: a timed set catching up after a simulated screen lock and
   surviving a reload mid-set, backup → wipe → restore, and rejecting a non-backup file.
+- `ios-install.spec.ts`: with an iPhone user agent, a new user is asked to install before
+  building anything, a user with data saves a backup from the install sheet, and the installed
+  app offers to restore it.
 - `navigation.spec.ts`: bottom nav and menu reach every screen, and dark mode persists.
 - `homepage.spec.ts`: the marketing homepage (the site root) renders, fits a phone width, works with
   reduced motion, and its "Open the app" link lands in the app.

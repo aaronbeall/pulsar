@@ -1,19 +1,29 @@
 import React from 'react';
 import { Box, Button, CloseButton, Flex, Text, SlideFade, useToast, useColorModeValue } from '@chakra-ui/react';
-import { FaMobileAlt, FaDownload, FaShareSquare } from 'react-icons/fa';
+import { FaMobileAlt, FaDownload } from 'react-icons/fa';
+import { useLocation } from 'react-router-dom';
 import { useInstallPromptStore } from '../store/installPromptStore';
+import { useInstallSheet, useIOSInstallAdvice } from './InstallSheet';
 
 const InstallAppAlert: React.FC = () => {
-  const { deferredPrompt, isInstalled, isIOS, dismissed, dismiss, promptInstall } = useInstallPromptStore();
+  const { deferredPrompt, isInstalled, dismissed, dismiss, promptInstall } = useInstallPromptStore();
+  const iosAdvice = useIOSInstallAdvice();
+  const installSheet = useInstallSheet();
+  const { pathname } = useLocation();
   const toast = useToast();
   const glassBg = useColorModeValue('whiteAlpha.700', 'blackAlpha.400');
   const glassBorder = useColorModeValue('whiteAlpha.800', 'whiteAlpha.100');
   const mutedColor = useColorModeValue('gray.600', 'gray.300');
 
   const canPromptInstall = !!deferredPrompt;
-  const showIOSInstructions = !canPromptInstall && isIOS;
+  // iPhone/iPad: Safari can't install for us, and the installed app won't see Safari's data,
+  // so this points to the install sheet, which walks through both.
+  const showIOSInstructions = !canPromptInstall && iosAdvice !== 'none';
 
-  if (isInstalled || dismissed || !(canPromptInstall || showIOSInstructions)) {
+  // Home's welcome card already asks a new iPhone user to install first.
+  const welcomeSaysIt = showIOSInstructions && iosAdvice === 'install-first' && pathname === '/';
+
+  if (isInstalled || dismissed || welcomeSaysIt || !(canPromptInstall || showIOSInstructions)) {
     return null;
   }
 
@@ -73,13 +83,20 @@ const InstallAppAlert: React.FC = () => {
             </Flex>
             <Box flex={1} minW={0}>
               <Text fontWeight="bold" fontSize={{ base: 'sm', sm: 'md' }} mb={0.5}>
-                Install Pulsar
+                {iosAdvice === 'install-first' && showIOSInstructions ? 'Install Pulsar first' : 'Install Pulsar'}
               </Text>
-              <Text fontSize="xs" color={mutedColor} mb={canPromptInstall ? 2 : 0}>
-                {showIOSInstructions
-                  ? <>Tap <FaShareSquare style={{ display: 'inline', verticalAlign: 'middle', margin: '0 4px' }} /> Share, then "Add to Home Screen"</>
-                  : 'Add to your home screen for offline, full-screen access.'}
+              <Text fontSize="xs" color={mutedColor} mb={2}>
+                {!showIOSInstructions
+                  ? 'Add to your home screen for offline, full-screen access.'
+                  : iosAdvice === 'install-first'
+                    ? 'The Home Screen app keeps its own data, apart from Safari, so start there.'
+                    : 'The Home Screen app keeps its own data. A backup brings yours along.'}
               </Text>
+              {showIOSInstructions && (
+                <Button size="sm" colorScheme="blue" fontWeight="bold" onClick={installSheet.open} data-testid="install-banner-how">
+                  Show me how
+                </Button>
+              )}
               {canPromptInstall && (
                 <Button
                   size="sm"

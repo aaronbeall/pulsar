@@ -27,7 +27,8 @@ export type UrlModalKey =
   | 'celebrate'       // WorkoutSession: the workout complete celebration
   | 'templates'       // WorkoutSetup: create a routine from a template
   | 'plan'            // WorkoutSetup: build a routine from the answers without AI
-  | 'restore'         // Settings: restore backup confirmation
+  | 'restore'         // useRestoreBackup (Settings, welcome screen): restore backup confirmation
+  | 'install'         // InstallSheet: how to install on iPhone/iPad, carrying data over with a backup
   | 'loadPreset'      // Settings › Developer: load test data confirmation (value: preset id)
   | 'day'             // Streak calendar / year grid: one day's details (value: yyyy-MM-dd)
   | 'share';          // ShareSheet: share a card (value: card kind, or kind:workoutId; 'dev' for the gallery)
