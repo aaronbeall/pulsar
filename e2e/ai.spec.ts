@@ -121,7 +121,8 @@ test('each day of a suggestion is accepted or rejected inline, and the chat summ
 
   // Both the accepted change and the routine's history survive a reload.
   await page.reload();
-  await page.getByRole('button', { name: 'Activity' }).click();
+  await page.getByRole('button', { name: 'More options' }).click();
+  await page.getByRole('menuitem', { name: 'Activity & history' }).click();
   await expect(page.getByText('Friday made a rest day')).toBeVisible();
 });
 
