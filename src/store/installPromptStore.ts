@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
+import { isIOSDevice } from '../utils/installAdvice';
 
 // Chrome/Edge/Android-only event, not part of the standard DOM lib types.
 interface BeforeInstallPromptEvent extends Event {
@@ -27,7 +28,8 @@ function detectStandalone(): boolean {
 }
 
 function detectIOS(): boolean {
-  return /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+  const { userAgent, platform, maxTouchPoints } = window.navigator;
+  return isIOSDevice(userAgent, platform, maxTouchPoints);
 }
 
 interface InstallPromptState {

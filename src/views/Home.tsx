@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Box, Button, Container, Flex, Heading, Text, useColorModeValue, Highlight, Spinner, Icon } from '@chakra-ui/react';
 import { format } from 'date-fns';
-import { FaDumbbell } from 'react-icons/fa';
+import { FaDumbbell, FaUpload } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { useExercises, usePulsarLoading, useRoutines, useWorkouts } from '../store/pulsarStore';
 import { findExercisesForToday, findRoutineForToday, getWorkoutStatusForToday, hasRoutineForToday } from '../utils/workoutUtils';
@@ -12,6 +12,9 @@ import RestDayAlert from '../components/RestDayAlert';
 import FinishedWorkoutAlert from '../components/FinishedWorkoutAlert';
 import NoActiveRoutinesAlert from '../components/NoActiveRoutinesAlert';
 import { pickTodaysHomeBackground } from '../assets/homeBackgrounds';
+import { useInstallSheet, useIOSInstallAdvice } from '../components/InstallSheet';
+import { useInstallPromptStore } from '../store/installPromptStore';
+import { useRestoreBackup } from '../hooks/useBackupFile';
 
 const getGreeting = (hour: number): string => {
   if (hour < 5) return 'Still up?';
@@ -36,6 +39,13 @@ const Home: React.FC = () => {
     'linear-gradient(135deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.32) 100%)',
     'linear-gradient(135deg, rgba(30,30,40,0.45) 0%, rgba(0,0,0,0.32) 100%)'
   );
+
+  // iPhone/iPad in Safari: the installed app won't see what's made here, so ask to install
+  // first. In the installed app, someone who started in Safari restores their backup.
+  const iosAdvice = useIOSInstallAdvice();
+  const installSheet = useInstallSheet();
+  const { isIOS, isInstalled } = useInstallPromptStore();
+  const restore = useRestoreBackup();
 
   const activeRoutines = useMemo(() => routines.filter(r => r.active), [routines]);
 
@@ -130,19 +140,54 @@ const Home: React.FC = () => {
                   Welcome to Pulsar!
                 </Highlight>
               </Heading>
-              <Text color={mutedColor} mb={6}>Get started by creating your first workout routine.</Text>
-              <Button
-                size="lg"
-                bgGradient="linear(to-r, cyan.400, blue.500)"
-                color="white"
-                fontWeight="bold"
-                _hover={{ transform: 'scale(1.03)' }}
-                _active={{ transform: 'scale(0.98)' }}
-                transition="all 0.2s"
-                onClick={() => navigate('/workout')}
-              >
-                Create My First Workout
-              </Button>
+              {iosAdvice === 'install-first' ? (
+                <>
+                  <Text color={mutedColor} mb={6}>
+                    Install Pulsar before you start. On iPhone, the Home Screen app keeps its own data, apart from Safari.
+                  </Text>
+                  <Flex direction="column" gap={3}>
+                    <Button
+                      size="lg"
+                      bgGradient="linear(to-r, cyan.400, blue.500)"
+                      color="white"
+                      fontWeight="bold"
+                      _hover={{ transform: 'scale(1.03)' }}
+                      _active={{ transform: 'scale(0.98)' }}
+                      transition="all 0.2s"
+                      onClick={installSheet.open}
+                    >
+                      Install Pulsar First
+                    </Button>
+                    <Button size="md" variant="ghost" minH="44px" onClick={() => navigate('/workout')}>
+                      Start here in Safari instead
+                    </Button>
+                  </Flex>
+                </>
+              ) : (
+                <>
+                  <Text color={mutedColor} mb={6}>Get started by creating your first workout routine.</Text>
+                  <Button
+                    size="lg"
+                    bgGradient="linear(to-r, cyan.400, blue.500)"
+                    color="white"
+                    fontWeight="bold"
+                    _hover={{ transform: 'scale(1.03)' }}
+                    _active={{ transform: 'scale(0.98)' }}
+                    transition="all 0.2s"
+                    onClick={() => navigate('/workout')}
+                  >
+                    Create My First Workout
+                  </Button>
+                  <Box mt={4}>
+                    {isIOS && isInstalled && (
+                      <Text fontSize="sm" color={mutedColor} mb={1}>Started in Safari?</Text>
+                    )}
+                    <Button size="sm" variant="ghost" minH="44px" leftIcon={<FaUpload />} onClick={restore.chooseFile}>
+                      Restore a backup
+                    </Button>
+                  </Box>
+                </>
+              )}
             </Box>
           </Flex>
         ) : (
@@ -180,6 +225,8 @@ const Home: React.FC = () => {
           </Box>
         )}
       </Container>
+      {/* Outside the welcome card so the dialog stays put while a restore fills the page in. */}
+      {restore.elements}
     </Box>
   );
 };
