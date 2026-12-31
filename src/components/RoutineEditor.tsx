@@ -15,6 +15,7 @@ import {
   MenuItem,
   Text,
   Textarea,
+  useColorModeValue,
   useBreakpointValue,
   VStack,
   Modal,
@@ -66,7 +67,9 @@ export const RoutineEditor: React.FC<{
   /** AI suggestions still waiting for review, shown inline against the draft. */
   proposals?: PendingProposals;
   onDecide?: (changeId: string, keys: RoutineChangeItemKey[], status: 'accepted' | 'rejected') => void;
-}> = ({ initialRoutine, onSave, onSaveAs, onRevert, proposals, onDecide }) => {
+  /** Shown between the header strip and the days (the routine page puts Pulsar AI here). */
+  afterHeader?: React.ReactNode;
+}> = ({ initialRoutine, onSave, onSaveAs, onRevert, proposals, onDecide, afterHeader }) => {
   const [editRoutine, setEditRoutine] = useState<Routine>(() => ({
     ...initialRoutine,
     dailySchedule: ensureAllDays(initialRoutine.dailySchedule),
@@ -246,45 +249,85 @@ export const RoutineEditor: React.FC<{
     onRevert();
   }, [initialRoutine, onRevert]);
 
+  const stripBg = useColorModeValue('white', 'gray.800');
+  const stripEdge = useColorModeValue('gray.200', 'gray.700');
+  const fullBleed = {
+    w: { base: '100vw', md: '100%' },
+    ml: { base: 'calc(50% - 50vw)', md: 0 },
+    bg: stripBg,
+    borderColor: stripEdge,
+    borderLeftWidth: { base: 0, md: '1px' },
+    borderRightWidth: { base: 0, md: '1px' },
+    px: { base: 5, md: 6 },
+  } as const;
+
   return (
-    <Box>
-      <SaveBar
-        onSave={handleSave}
-        onSaveAs={handleSaveAs}
-        onRevert={handleRevert}
-        editName={editRoutine.name}
-        onChangeName={handleNameChange}
-        editChanged={editChanged}
-      />
-      
-      {proposals?.description && onDecide && (
-        <Box mb={3}>
-          <DescriptionProposalPanel
-            current={editRoutine.description}
-            proposed={proposals.description.text}
-            onAccept={() => onDecide(proposals.description!.change.id, ['description'], 'accepted')}
-            onReject={() => onDecide(proposals.description!.change.id, ['description'], 'rejected')}
-          />
-        </Box>
-      )}
-      {/* Editable description textarea under the name/save/cancel bar */}
-      <Textarea
-        value={editRoutine.description || ''}
-        onChange={e => {
-          setEditRoutine(current => produce(current, draft => {
-            draft.description = e.target.value;
-          }));
-          setEditChanged(true);
-        }}
-        placeholder="Add a description (optional)"
-        fontSize="md"
-        color="gray.600"
-        _dark={{ color: 'gray.300' }}
-        width="100%"
-        resize="vertical"
-        minH="60px"
+    <Box w="100%">
+      {/* The routine page's header strip, switched to editing in place: name and description where they're shown. */}
+      <Box {...fullBleed} borderTopWidth="1px" borderTopRadius={{ base: 0, md: '2xl' }} pt={4} pb={3}>
+        <Input
+          aria-label="Routine name"
+          value={editRoutine.name}
+          onChange={e => handleNameChange(e.target.value)}
+          variant="flushed"
+          fontSize={{ base: 'xl', sm: '2xl' }}
+          fontWeight="bold"
+          color="cyan.600"
+          _dark={{ color: 'cyan.300' }}
+          h="auto"
+          py={1}
+          placeholder="Routine name"
+        />
+        {proposals?.description && onDecide && (
+          <Box mt={3}>
+            <DescriptionProposalPanel
+              current={editRoutine.description}
+              proposed={proposals.description.text}
+              onAccept={() => onDecide(proposals.description!.change.id, ['description'], 'accepted')}
+              onReject={() => onDecide(proposals.description!.change.id, ['description'], 'rejected')}
+            />
+          </Box>
+        )}
+        <Textarea
+          aria-label="Description"
+          value={editRoutine.description || ''}
+          onChange={e => {
+            setEditRoutine(current => produce(current, draft => {
+              draft.description = e.target.value;
+            }));
+            setEditChanged(true);
+          }}
+          placeholder="Add a description (optional)"
+          fontSize="sm"
+          fontStyle="italic"
+          color="gray.600"
+          _dark={{ color: 'gray.300' }}
+          resize="vertical"
+          minH="60px"
+          mt={3}
+        />
+      </Box>
+      {/* Cancel and Save take the place of Active and Edit, and stay in reach while scrolling. */}
+      <Box
+        {...fullBleed}
+        position="sticky"
+        top={0}
+        zIndex={20}
+        borderBottomWidth="1px"
+        borderBottomRadius={{ base: 0, md: '2xl' }}
+        pb={4}
+        pt={1}
         mb={4}
-      />
+      >
+        <SaveBar
+          onSave={handleSave}
+          onSaveAs={handleSaveAs}
+          onRevert={handleRevert}
+          editName={editRoutine.name}
+          editChanged={editChanged}
+        />
+      </Box>
+      {afterHeader && <Flex justify="center">{afterHeader}</Flex>}
       <ExerciseScheduleEditor
         dailySchedule={editRoutine.dailySchedule}
         onChangeDay={(handleChangeDay)}
@@ -301,98 +344,60 @@ export const RoutineEditor: React.FC<{
 
 const SaveBar = React.memo<{
   editName: string;
-  onChangeName: (newName: string) => void;
   editChanged: boolean;
   onSave: () => void;
   onSaveAs: (saveAsName: string) => void;
   onRevert: () => void;
-}>(({ editName, onChangeName: onChange, editChanged, onSave, onSaveAs, onRevert }) => {
+}>(({ editName, editChanged, onSave, onSaveAs, onRevert }) => {
   const saveAs = useUrlModal('saveAs');
   const [saveAsName, setSaveAsName] = useState(editName);
 
   return (
     <>
-      <Box
-        position="sticky"
-        top={0}
-        zIndex={20}
-        bgGradient="linear(to-r, cyan.50, blue.50, white)"
-        _dark={{ bgGradient: 'linear(to-r, gray.800, gray.900, gray.800)', borderColor: 'cyan.700' }}
-        borderBottomWidth="2px"
-        borderColor="cyan.300"
-        boxShadow="lg"
-        py={3}
-        px={4}
-        mb={6}
-        borderRadius="md"
-      >
-        <Flex direction={{ base: 'column', sm: 'row' }} align={{ base: 'stretch', sm: 'center' }} justify="space-between" w="100%" gap={3}>
-          <Input
-            value={editName}
-            variant="flushed"
-            onChange={e => {
-              const newName = e.target.value;
-              onChange(newName);
-            }}
-            size="lg"
+      <Flex gap={3} align="center">
+        {editChanged ? (
+          <Button leftIcon={<FaUndo />} variant="outline" size="sm" onClick={onRevert}>Revert</Button>
+        ) : (
+          <Button leftIcon={<FaTimes />} variant="outline" colorScheme="gray" size="sm" onClick={onRevert}>Cancel</Button>
+        )}
+        {/* Split Save/Save As button using Flex */}
+        <Flex>
+          <Button
+            leftIcon={<FaCheck />}
+            colorScheme="green"
+            size="sm"
             fontWeight="bold"
-            color="cyan.700"
-            borderColor="gray.200"
-            _dark={{ color: 'cyan.200', borderColor: 'gray.600' }}
-            _focus={{ borderColor: 'cyan.400', boxShadow: '0 0 0 1px #38bdf8' }}
-            bg="transparent"
-            px={3}
-            py={2}
-            borderRadius="md"
-            maxW={{ base: '100%', sm: '340px' }}
-            mr={{ base: 0, sm: 4 }}
-            placeholder="Routine Name"
-          />
-          <Flex gap={3} justify={{ base: 'flex-end', sm: 'flex-start' }}>
-            {editChanged ? (
-              <Button leftIcon={<FaUndo />} colorScheme="gray" size={{ base: 'sm', sm: 'md' }} fontWeight="bold" onClick={onRevert}>Revert</Button>
-            ) : (
-              <Button leftIcon={<FaTimes />} colorScheme="gray" size={{ base: 'sm', sm: 'md' }} fontWeight="bold" onClick={onRevert}>Cancel</Button>
-            )}
-            {/* Split Save/Save As button using Flex */}
-            <Flex>
-              <Button
-                leftIcon={<FaCheck />}
-                colorScheme="green"
-                size={{ base: 'sm', sm: 'md' }}
-                fontWeight="bold"
-                onClick={onSave}
-                isDisabled={!editChanged}
-                borderRightRadius={0}
-                borderRightWidth={0}
-              >
-                Save
-              </Button>
-              <Menu>
-                <MenuButton
-                  as={Button}
-                  colorScheme="green"
-                  size={{ base: 'sm', sm: 'md' }}
-                  borderLeftRadius={0}
-                  borderLeftWidth={0}
-                  px={3}
-                  isDisabled={!editChanged}
-                  borderLeft="1px solid"
-                  borderColor="gray.300"
-                  _dark={{ borderColor: 'gray.600' }}
-                >
-                  <Box as={FaChevronDown} />
-                </MenuButton>
-                <PortalMenuList>
-                  <MenuItem icon={<FaCheck />} onClick={onSave} isDisabled={!editChanged}>Save</MenuItem>
-                  <MenuItem icon={<FaEdit />} onClick={() => { setSaveAsName(editName); saveAs.open(); }}>Save As...</MenuItem>
-                </PortalMenuList>
-              </Menu>
-            </Flex>
-          </Flex>
+            onClick={onSave}
+            isDisabled={!editChanged}
+            borderRightRadius={0}
+            borderRightWidth={0}
+          >
+            Save
+          </Button>
+          <Menu>
+            <MenuButton
+              as={Button}
+              aria-label="More save options"
+              colorScheme="green"
+              size="sm"
+              borderLeftRadius={0}
+              borderLeftWidth={0}
+              px={3}
+              isDisabled={!editChanged}
+              borderLeft="1px solid"
+              borderColor="gray.300"
+              _dark={{ borderColor: 'gray.600' }}
+            >
+              <Box as={FaChevronDown} />
+            </MenuButton>
+            <PortalMenuList>
+              <MenuItem icon={<FaCheck />} onClick={onSave} isDisabled={!editChanged}>Save</MenuItem>
+              <MenuItem icon={<FaEdit />} onClick={() => { setSaveAsName(editName); saveAs.open(); }}>Save As...</MenuItem>
+            </PortalMenuList>
+          </Menu>
         </Flex>
-      </Box>
-      
+      </Flex>
+
       {/* Save As Modal */}
       <Modal isOpen={saveAs.isOpen} onClose={saveAs.close} isCentered>
         <ModalOverlay />
