@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import { isIOSDevice } from '../utils/installAdvice';
+import { iosBrowserLabel, isIOSDevice } from '../utils/installAdvice';
 
 // Chrome/Edge/Android-only event, not part of the standard DOM lib types.
 interface BeforeInstallPromptEvent extends Event {
@@ -36,6 +36,8 @@ interface InstallPromptState {
   deferredPrompt: BeforeInstallPromptEvent | null;
   isInstalled: boolean;
   isIOS: boolean;
+  /** "Safari", or "your browser" in Chrome and other iPhone browsers, for install copy. */
+  browserLabel: 'Safari' | 'your browser';
   dismissed: boolean;
   dismiss: () => void;
   promptInstall: () => Promise<'accepted' | 'dismissed' | 'unavailable'>;
@@ -45,6 +47,7 @@ export const useInstallPromptStore = create<InstallPromptState>()((set, get) => 
   deferredPrompt: null,
   isInstalled: false,
   isIOS: false,
+  browserLabel: 'Safari',
   dismissed: isDismissedRecently(),
   dismiss: () => {
     try {
@@ -72,6 +75,7 @@ export const useInstallPromptInit = () => {
     useInstallPromptStore.setState({
       isInstalled: detectStandalone(),
       isIOS: detectIOS(),
+      browserLabel: iosBrowserLabel(window.navigator.userAgent),
     });
 
     const handleBeforeInstallPrompt = (e: Event) => {

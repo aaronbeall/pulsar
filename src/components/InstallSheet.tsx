@@ -69,6 +69,7 @@ const InstallSheet = () => {
   const sheet = useUrlModal('install');
   const advice = useIOSInstallAdvice();
   const saveBackup = useSaveBackup();
+  const browser = useInstallPromptStore(s => s.browserLabel);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const muted = useColorModeValue('gray.600', 'gray.400');
 
@@ -85,8 +86,8 @@ const InstallSheet = () => {
         <DrawerBody pb={6} px={5}>
           <Text fontSize="sm" color={muted} mb={5}>
             {moveData
-              ? 'On iPhone and iPad, the Pulsar app on your Home Screen keeps its own data, apart from Safari. A backup brings your routines and workouts along.'
-              : 'On iPhone and iPad, the Pulsar app on your Home Screen keeps its own data, apart from Safari. Install now and start there, so nothing gets left behind.'}
+              ? `On iPhone and iPad, the Pulsar app on your Home Screen keeps its own data, apart from ${browser}. A backup brings your routines and workouts along.`
+              : `On iPhone and iPad, the Pulsar app on your Home Screen keeps its own data, apart from ${browser}. Install now and start there, so nothing gets left behind.`}
           </Text>
           <Flex direction="column" gap={5}>
             {moveData && (
@@ -103,7 +104,9 @@ const InstallSheet = () => {
             )}
             <Step n={++n} title="Add Pulsar to your Home Screen">
               <Text>
-                Tap <ShareIcon /> Share, then "Add to Home Screen". If you don't see Share, it's in the ··· menu.
+                {browser === 'Safari'
+                  ? <>Tap <ShareIcon /> Share, then "Add to Home Screen". If you don't see Share, it's in the ··· menu.</>
+                  : <>Tap <ShareIcon /> Share in the address bar or the browser's menu, then "Add to Home Screen".</>}
               </Text>
             </Step>
             <Step n={++n} title="Open Pulsar from your Home Screen">

@@ -17,6 +17,18 @@ export function isIOSDevice(userAgent: string, platform: string | undefined, max
   return looksLikeMac && (maxTouchPoints ?? 0) > 1;
 }
 
+// Other iPhone browsers name themselves in the user agent; Safari doesn't. In-app browsers
+// (Facebook, Instagram, Google app) count as "your browser" too.
+const NOT_SAFARI = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|GSA\/|YaBrowser|FBAN|FBAV|Instagram/i;
+
+/**
+ * What to call the browser in install copy on iPhone/iPad: "Safari" when it is Safari,
+ * otherwise "your browser", since Chrome and the rest keep their own data too.
+ */
+export function iosBrowserLabel(userAgent: string): 'Safari' | 'your browser' {
+  return NOT_SAFARI.test(userAgent) ? 'your browser' : 'Safari';
+}
+
 /**
  * What to tell an iPhone/iPad user about installing:
  * - 'none': not iOS, or already installed (Android and desktop browsers share storage with
