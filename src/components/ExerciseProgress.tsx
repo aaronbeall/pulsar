@@ -100,7 +100,9 @@ const SetIndicator: React.FC<{
       </AnimatePresence>
     </MotionBox>
   );
-  if (!onClick && !label) return dot;
+  // Every dot gets the same wrapper, and the label row only when the exercise
+  // tracks weight (label defined for every dot), so a tappable done set lines
+  // up with the rest instead of riding higher on an empty label row.
   return (
     <VStack
       as={onClick ? 'button' : 'div'}
@@ -111,7 +113,9 @@ const SetIndicator: React.FC<{
       data-testid={onClick ? `set-dot-${index}` : undefined}
     >
       {dot}
-      <Text fontSize="2xs" color="gray.500" lineHeight={1.2} minH="1.2em">{label}</Text>
+      {label !== undefined && (
+        <Text fontSize="2xs" color="gray.500" lineHeight={1.2} minH="1.2em">{label}</Text>
+      )}
     </VStack>
   );
 };
@@ -378,7 +382,9 @@ const ExerciseProgress: React.FC<ExerciseProgressProps> = ({
         />
       )}
       <VStack spacing={6} align="center" position="relative">
-        <VStack spacing={1} textAlign="center">
+        {/* Start the title below the corner buttons so a long name, which
+            wraps across the card's full width, never runs under them. */}
+        <VStack spacing={1} textAlign="center" mt={exerciseDetail ? 5 : 0}>
           <Heading 
             size="lg" 
             color={isRestPeriod ? restTextColor : activeColor}
