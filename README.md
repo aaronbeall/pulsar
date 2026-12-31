@@ -105,6 +105,27 @@ retries) subscription switches the account to the Pulsar AI tier in `worker/ai/p
 - The deploy workflow creates the D1 database if needed and applies migrations on `main`
   only, so a PR's migration never touches production before it merges.
 
+### Alerts when Pulsar AI breaks
+
+`worker/alerts.ts` emails the owner when real use shows hosted AI is broken, not just having a
+hiccup: a call OpenAI rejected as `upstream_down` (retired model, revoked key, empty balance,
+a rejected request; see `worker/ai/upstream.ts`), or the daily budget's circuit breaker
+turning hosted AI off. Passing trouble (`upstream_busy`: OpenAI outages, rate limits,
+timeouts) never alerts. There's no polling and no test request, so it costs nothing. Each kind
+of failure (its `ref`, e.g. `openai-404-model_not_found`) is emailed at most once a day while
+it keeps happening (table `alert`). Workers Issues (`observability.issues`) also groups
+errors and 5xx responses in the dashboard.
+
+- One-time setup: Email Routing must be on for `pulsarworkouts.app` (the sender is
+  `alerts@pulsarworkouts.app`), and the recipient must be a verified destination address
+  there. Add it as the production secret `ALERT_EMAIL`. Without it, alerts are only logged
+  (`[pulsar-alert]`).
+- To check the setup, sign in to the app as the `ALERT_EMAIL` account and open
+  `/api/alerts/test`. It sends a test alert right away and says whether Cloudflare took it.
+- Previews have no `EMAIL` binding or `ALERT_EMAIL`, so they never send alerts.
+- It only notices failures when someone uses hosted AI, and it can't tell you the whole Worker
+  is down. A free uptime monitor on `/api/health` covers the latter.
+
 ### Staging and PR previews
 
 Everything that isn't production is a [Cloudflare Preview](https://developers.cloudflare.com/workers/previews/)

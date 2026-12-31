@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { brokenAIAlert, budgetAlert, raiseAlert } from '../alerts';
 import { currentUser, type SessionUser } from '../session';
 import { AIKind } from './plans';
 import { isReasoningModel } from '../../src/services/ai/models';
@@ -32,10 +33,14 @@ export async function aiStatus(env: Env, user: SessionUser): Promise<UsageSummar
 const error = (code: string, message: string, status: number, extra: Record<string, unknown> = {}, headers: Record<string, string> = {}) =>
   Response.json({ code, message, ...extra }, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
 
-/** A failed OpenAI call, logged as one line for the Worker's logs and answered with a message the app can show. */
-function upstreamError(kind: AIKind, model: string, status: number, body: string) {
+/**
+ * A failed OpenAI call, logged as one line for the Worker's logs and answered with a message
+ * the app can show. One that only Pulsar can fix (`upstream_down`) also emails the owner.
+ */
+function upstreamError(env: Env, ctx: { waitUntil(p: Promise<unknown>): void }, kind: AIKind, model: string, status: number, body: string) {
   const failure = classifyUpstreamError(status, body);
   console.error('[pulsar-ai] upstream error', JSON.stringify({ kind, model, status, code: failure.code, ref: failure.ref, body: body.slice(0, 500) }));
+  if (failure.code === 'upstream_down') ctx.waitUntil(raiseAlert(env, brokenAIAlert(failure.ref, { kind, model, status, body })));
   return error(failure.code, failure.message, 502, { ref: failure.ref });
 }
 
@@ -59,7 +64,9 @@ for (const kind of ['plan', 'edit'] as AIKind[]) {
     }
 
     // Global circuit breaker: fail closed rather than let a spike or bug run up the bill.
-    if ((await spentToday(env.DB)) >= dailyBudgetMicros(env)) {
+    const spent = await spentToday(env.DB);
+    if (spent >= dailyBudgetMicros(env)) {
+      c.executionCtx.waitUntil(raiseAlert(env, budgetAlert(spent, dailyBudgetMicros(env))));
       return error('busy', 'Pulsar AI is very busy right now. Try again later.', 503);
     }
 
@@ -101,11 +108,11 @@ for (const kind of ['plan', 'edit'] as AIKind[]) {
       });
     } catch {
       await release(env.DB, reservation.id);
-      return upstreamError(kind, model, 0, '');
+      return upstreamError(env, c.executionCtx, kind, model, 0, '');
     }
     if (!upstream.ok || !upstream.body) {
       await release(env.DB, reservation.id);
-      return upstreamError(kind, model, upstream.status, await upstream.text().catch(() => ''));
+      return upstreamError(env, c.executionCtx, kind, model, upstream.status, await upstream.text().catch(() => ''));
     }
 
     const tap = usageTap((usage) => {
