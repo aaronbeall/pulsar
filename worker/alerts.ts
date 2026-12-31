@@ -56,6 +56,17 @@ export function emailText(alert: Alert, site: string, now: number): string {
   ].join('\n');
 }
 
+/** ALERT_EMAIL and the EMAIL binding, when both are set (neither is on Previews or in local dev). */
+function alertMailer(env: Env) {
+  const { EMAIL, ALERT_EMAIL } = env as Partial<Pick<Env, 'EMAIL' | 'ALERT_EMAIL'>>;
+  return EMAIL && ALERT_EMAIL?.trim() ? { EMAIL, to: ALERT_EMAIL.trim() } : null;
+}
+
+async function sendAlertEmail(env: Env, mailer: NonNullable<ReturnType<typeof alertMailer>>, alert: Alert, now: number) {
+  const site = (env.AUTH_ORIGINS || '').split(',')[0]?.trim() || 'Pulsar';
+  await mailer.EMAIL.send({ from: ALERT_FROM, to: mailer.to, subject: alert.subject, text: emailText(alert, site, now) });
+}
+
 /**
  * Log the alert and email it, unless this key was already emailed in the last day. Never
  * throws, so it's safe in waitUntil.
@@ -63,9 +74,8 @@ export function emailText(alert: Alert, site: string, now: number): string {
 export async function raiseAlert(env: Env, alert: Alert, now = Date.now()): Promise<void> {
   console.error('[pulsar-alert]', alert.key, alert.subject);
   try {
-    // Both are missing on Previews and in local dev.
-    const { EMAIL, ALERT_EMAIL } = env as Partial<Pick<Env, 'EMAIL' | 'ALERT_EMAIL'>>;
-    if (!EMAIL || !ALERT_EMAIL) return;
+    const mailer = alertMailer(env);
+    if (!mailer) return;
 
     // Claim the send in one statement, so concurrent failures send one email between them.
     const claimed = await env.DB.prepare(
@@ -77,9 +87,8 @@ export async function raiseAlert(env: Env, alert: Alert, now = Date.now()): Prom
       .first();
     if (!claimed) return;
 
-    const site = (env.AUTH_ORIGINS || '').split(',')[0]?.trim() || 'Pulsar';
     try {
-      await EMAIL.send({ from: ALERT_FROM, to: ALERT_EMAIL, subject: alert.subject, text: emailText(alert, site, now) });
+      await sendAlertEmail(env, mailer, alert, now);
     } catch (e) {
       // Let the next occurrence try again.
       await env.DB.prepare(`UPDATE alert SET lastSentAt = 0 WHERE "key" = ?`).bind(alert.key).run();
@@ -87,5 +96,31 @@ export async function raiseAlert(env: Env, alert: Alert, now = Date.now()): Prom
     }
   } catch (e) {
     console.error('[pulsar-alert] could not send', alert.key, e);
+  }
+}
+
+/** Whether `email` is the alert recipient: only they may send themselves a test alert. */
+export function isAlertRecipient(env: Env, email: string): boolean {
+  const mailer = alertMailer(env);
+  return Boolean(mailer && email.trim().toLowerCase() === mailer.to.toLowerCase());
+}
+
+/**
+ * Send a test alert now, skipping the once-a-day limit, to check the setup end to end.
+ * Returns what went wrong, or null when the email was handed to Cloudflare.
+ */
+export async function sendTestAlert(env: Env, now = Date.now()): Promise<string | null> {
+  const mailer = alertMailer(env);
+  if (!mailer) return 'ALERT_EMAIL or the EMAIL binding is not set here.';
+  try {
+    await sendAlertEmail(env, mailer, {
+      key: 'test',
+      subject: 'Pulsar alerts are working',
+      detail: 'This is a test alert you asked for. Real alerts look like this, with what failed and what OpenAI said.',
+    }, now);
+    return null;
+  } catch (e) {
+    console.error('[pulsar-alert] test send failed', e);
+    return e instanceof Error ? e.message : String(e);
   }
 }

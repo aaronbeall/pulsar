@@ -120,6 +120,8 @@ errors and 5xx responses in the dashboard.
   `alerts@pulsarworkouts.app`), and the recipient must be a verified destination address
   there. Add it as the production secret `ALERT_EMAIL`. Without it, alerts are only logged
   (`[pulsar-alert]`).
+- To check the setup, sign in to the app as the `ALERT_EMAIL` account and open
+  `/api/alerts/test`. It sends a test alert right away and says whether Cloudflare took it.
 - Previews have no `EMAIL` binding or `ALERT_EMAIL`, so they never send alerts.
 - It only notices failures when someone uses hosted AI, and it can't tell you the whole Worker
   is down. A free uptime monitor on `/api/health` covers the latter.
