@@ -166,7 +166,7 @@ const AIAccessDialog: React.FC<AIAccessDialogProps> = ({ isOpen, reason, kind, o
                   <Heading size="md">Try Pulsar AI free</Heading>
                 </Flex>
                 <Text fontSize="sm" color={mutedColor} mb={3}>
-                  Your first routine plan and 2 AI edits are on us. Just sign in.
+                  Your first 2 routine plans and 10 AI edits are on us. Just sign in.
                 </Text>
                 <Benefits items={[
                   'A routine built around your goals, schedule and equipment',

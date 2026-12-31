@@ -23,7 +23,7 @@ export interface TierLimits {
 export const BURST_LIMIT = { calls: 10, windowMs: 5 * 60_000 };
 
 export const TIER_LIMITS: Record<Tier, TierLimits> = {
-  free: { period: 'lifetime', plan: 1, edit: 2, editsPerDay: null, costCapMicros: 100_000 },
+  free: { period: 'lifetime', plan: 2, edit: 10, editsPerDay: null, costCapMicros: 100_000 },
   pulsar_ai: { period: 'month', plan: 20, edit: 200, editsPerDay: 40, costCapMicros: 2_000_000 },
 };
 

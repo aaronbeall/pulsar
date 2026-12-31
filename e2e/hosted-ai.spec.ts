@@ -26,7 +26,7 @@ interface Allowance { plan: number; edit: number }
 /** Mocks the account and hosted AI. `used` counts go up as calls succeed; returns the AI request bodies. */
 async function mockHostedAI(page: Page, opts: { signedIn: boolean; used?: Allowance; limits?: Allowance }) {
   const used = { plan: 0, edit: 0, ...opts.used };
-  const limits = { plan: 1, edit: 2, ...opts.limits };
+  const limits = { plan: 2, edit: 10, ...opts.limits };
   let signedIn = opts.signedIn;
   const aiRequests: { kind: string; body: any }[] = [];
   const authCalls: string[] = [];
@@ -86,7 +86,7 @@ test('signed out, the AI gate offers free Pulsar AI with Google first and keeps 
 });
 
 test('back from Google with the free plan already used, the gate opens again instead of building', async ({ page }) => {
-  const api = await mockHostedAI(page, { signedIn: false, used: { plan: 1, edit: 0 } });
+  const api = await mockHostedAI(page, { signedIn: false, used: { plan: 2, edit: 0 } });
   await page.goto('/app/workout/setup');
   await answerSetupQuestions(page, ['get stronger', '', '', '']);
   await page.getByRole('button', { name: 'Make my routine!' }).click();
@@ -146,7 +146,7 @@ test('signed in with allowance left, AI builds the routine with no key and no pr
 });
 
 test('chat edits use the hosted allowance, then the gate says it is used up', async ({ page }) => {
-  const api = await mockHostedAI(page, { signedIn: true, used: { plan: 1, edit: 1 } });
+  const api = await mockHostedAI(page, { signedIn: true, used: { plan: 2, edit: 9 } });
   await createRoutineFromTemplate(page);
 
   const chat = page.getByPlaceholder('Suggest changes or ask a question...');
@@ -175,8 +175,8 @@ test('after subscribing from the gate, the chat message sends by itself and the 
   await page.route('**/api/me', (route) => {
     // Stripe's webhook lands a few seconds after the redirect back.
     if (returned && ++meCallsAfterReturn >= 3) tier = 'pulsar_ai';
-    const limits = tier === 'free' ? { plan: 1, edit: 2 } : { plan: 20, edit: 200 };
-    const used = tier === 'free' ? { plan: 1, edit: 2 } : { plan: 0, edit: 0 };
+    const limits = tier === 'free' ? { plan: 2, edit: 10 } : { plan: 20, edit: 200 };
+    const used = tier === 'free' ? { plan: 2, edit: 10 } : { plan: 0, edit: 0 };
     return route.fulfill({
       json: {
         signInAvailable: true, hostedAI: true, billing: true,
