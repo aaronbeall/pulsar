@@ -382,7 +382,9 @@ const ExerciseProgress: React.FC<ExerciseProgressProps> = ({
         />
       )}
       <VStack spacing={6} align="center" position="relative">
-        <VStack spacing={1} textAlign="center">
+        {/* Start the title below the corner buttons so a long name, which
+            wraps across the card's full width, never runs under them. */}
+        <VStack spacing={1} textAlign="center" mt={exerciseDetail ? 5 : 0}>
           <Heading 
             size="lg" 
             color={isRestPeriod ? restTextColor : activeColor}
