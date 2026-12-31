@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { brokenAIAlert, budgetAlert, emailText, isAlertRecipient } from './alerts';
+import { brokenAIAlert, budgetAlert, emailText, mayTestAlerts } from './alerts';
 
 describe('brokenAIAlert', () => {
   it('keys on the failure ref and carries what OpenAI said', () => {
@@ -35,14 +35,19 @@ describe('emailText', () => {
   });
 });
 
-describe('isAlertRecipient', () => {
-  const env = (over: Record<string, unknown>) => ({ EMAIL: { send: async () => ({}) }, ALERT_EMAIL: 'Owner@Example.com ', ...over }) as unknown as Env;
-  it('matches only the ALERT_EMAIL account, ignoring case and spaces', () => {
-    expect(isAlertRecipient(env({}), 'owner@example.com')).toBe(true);
-    expect(isAlertRecipient(env({}), 'other@example.com')).toBe(false);
+describe('mayTestAlerts', () => {
+  const env = (over: Record<string, unknown>) =>
+    ({ EMAIL: { send: async () => ({}) }, ALERT_EMAIL: 'Alerts@Example.com ', COMPED_EMAILS: 'owner@example.com', ...over }) as unknown as Env;
+  it('lets the ALERT_EMAIL account and comped accounts test', () => {
+    expect(mayTestAlerts(env({}), 'alerts@example.com')).toBe(true);
+    expect(mayTestAlerts(env({}), 'OWNER@example.com')).toBe(true);
   });
-  it('matches no one when alerts are not set up', () => {
-    expect(isAlertRecipient(env({ ALERT_EMAIL: '' }), '')).toBe(false);
-    expect(isAlertRecipient(env({ EMAIL: undefined }), 'owner@example.com')).toBe(false);
+  it('refuses everyone else', () => {
+    expect(mayTestAlerts(env({}), 'other@example.com')).toBe(false);
+    expect(mayTestAlerts(env({ COMPED_EMAILS: '' }), 'owner@example.com')).toBe(false);
+  });
+  it('refuses everyone when alerts are not set up', () => {
+    expect(mayTestAlerts(env({ ALERT_EMAIL: '' }), 'owner@example.com')).toBe(false);
+    expect(mayTestAlerts(env({ EMAIL: undefined }), 'alerts@example.com')).toBe(false);
   });
 });

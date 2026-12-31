@@ -5,7 +5,7 @@ import { billingAvailable, billingRoutes } from './billing/routes';
 import { getSubscription } from './billing/subscription';
 import { currentUser } from './session';
 import { fallbackFor } from './fallback';
-import { isAlertRecipient, sendTestAlert } from './alerts';
+import { mayTestAlerts, sendTestAlert } from './alerts';
 
 // The site's Worker. Cloudflare serves files from dist/ before this runs, so it only sees
 // the API (/api/...) and paths with no matching file (see fallback.ts).
@@ -40,15 +40,18 @@ app.get('/api/me', async (c) => {
   });
 });
 
-// Sends a test alert email (worker/alerts.ts), only for the signed-in account whose email
-// is ALERT_EMAIL. A GET, so it can be opened in the browser; the session cookie is SameSite
+// Sends a test alert email to ALERT_EMAIL (worker/alerts.ts), for a signed-in account that is
+// ALERT_EMAIL or on COMPED_EMAILS. A GET, so it can be opened in the browser; the session cookie is SameSite
 // Lax, so other sites can't trigger it.
 app.get('/api/alerts/test', async (c) => {
   c.header('Cache-Control', 'no-store');
   const user = await currentUser(c.env, c.req.raw);
-  if (!user || !isAlertRecipient(c.env, user.email)) return c.json({ ok: false, error: 'Sign in as the ALERT_EMAIL account.' }, 403);
+  if (!user) return c.json({ ok: false, error: 'Sign in to Pulsar first, then open this link again.' }, 401);
+  if (!mayTestAlerts(c.env, user.email)) {
+    return c.json({ ok: false, error: `${user.email} can't send test alerts. Sign in with the ALERT_EMAIL account or one on COMPED_EMAILS.` }, 403);
+  }
   const problem = await sendTestAlert(c.env);
-  return problem ? c.json({ ok: false, error: problem }, 500) : c.json({ ok: true, sentTo: user.email });
+  return problem ? c.json({ ok: false, error: problem }, 500) : c.json({ ok: true, sentTo: (c.env.ALERT_EMAIL || '').trim() });
 });
 
 app.route('/api/ai', aiRoutes);
