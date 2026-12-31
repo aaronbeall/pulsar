@@ -1,3 +1,5 @@
+import { isComped } from './ai/usage';
+
 // Emails the owner when real use shows that Pulsar AI is broken, as opposed to having a
 // passing hiccup: a hosted AI call that OpenAI rejected as `upstream_down` (retired model,
 // revoked key, empty balance, a request it won't take; see ai/upstream.ts), or the daily
@@ -99,10 +101,14 @@ export async function raiseAlert(env: Env, alert: Alert, now = Date.now()): Prom
   }
 }
 
-/** Whether `email` is the alert recipient: only they may send themselves a test alert. */
-export function isAlertRecipient(env: Env, email: string): boolean {
-  const mailer = alertMailer(env);
-  return Boolean(mailer && email.trim().toLowerCase() === mailer.to.toLowerCase());
+/**
+ * Whether this signed-in account may send a test alert: the ALERT_EMAIL account itself, or an
+ * account on COMPED_EMAILS (the owner's own accounts), since ALERT_EMAIL is often an inbox no
+ * one signs in to Pulsar with. The test still goes only to ALERT_EMAIL.
+ */
+export function mayTestAlerts(env: Env, email: string): boolean {
+  if (!alertMailer(env)) return false;
+  return [env.ALERT_EMAIL, env.COMPED_EMAILS].some((list) => isComped(list, email));
 }
 
 /**
