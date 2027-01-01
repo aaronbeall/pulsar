@@ -27,6 +27,11 @@ entries (`rollupOptions.input` in `vite.config.ts`) and deploy together:
   Service, plain pages at `<base>privacy/` and `<base>terms/`. The app links to them (About,
   sign-in, upgrade buttons via `src/components/LegalLinks.tsx`), and Stripe and Google's OAuth
   consent screen point at them. Keep them in step with what the server actually stores.
+- Visit counts: production builds add Cloudflare Web Analytics' beacon (cookie-free) to the
+  homepage, Privacy and Terms, never the app (`webAnalytics()` in `vite.config.ts`, turned on
+  by `PULSAR_WEB_ANALYTICS=1` in the production deploy). The Cloudflare site is set to "Enable
+  with JS Snippet installation", so automatic injection stays off and the app is never counted.
+  The Privacy Policy's "Website visit counts" section describes it: keep the two in step.
 - `index.html`, `home.css`: the page. Mobile-first; wider screens are the enhancement.
 - `main.ts`: the pulsar hero, a particle system in plain WebGL (no three.js) with all
   motion computed in the vertex shader. It pauses when the hero is off screen or the tab is
