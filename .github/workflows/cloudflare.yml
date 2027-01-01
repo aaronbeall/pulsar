@@ -88,6 +88,8 @@ jobs:
         run: npm run build
         env:
           BASE: /
+          # Cloudflare Web Analytics on the homepage and legal pages (vite.config.ts).
+          PULSAR_WEB_ANALYTICS: '1'
       - name: Apply production database migrations
         if: steps.creds.outputs.ok && env.TO_PRODUCTION == 'true'
         run: npx wrangler d1 migrations apply pulsar --remote

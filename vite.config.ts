@@ -81,6 +81,40 @@ function noindexOutsideProduction(): Plugin {
   };
 }
 
+/**
+ * Cloudflare Web Analytics: a cookie-free visit counter on the marketing pages only (the
+ * homepage, Privacy and Terms). The app at <base>app/ is never counted. Only the production
+ * deploy turns it on (PULSAR_WEB_ANALYTICS=1 in .github/workflows/cloudflare.yml), so local
+ * builds, e2e runs, staging and PR previews add nothing. The token is public: it ships in the
+ * page, identifies the site in Cloudflare and grants no access. The site is set to "Enable
+ * with JS Snippet installation" in Cloudflare (not automatic injection), so this tag is the
+ * only thing that counts visits. See home/README.md.
+ */
+const WEB_ANALYTICS_TOKEN = '157c99232a214404b845947c3e0d52e3';
+function webAnalytics(): Plugin {
+  const enabled =
+    process.env.PULSAR_WEB_ANALYTICS === '1' && !previewPr && !isStaging && WEB_ANALYTICS_TOKEN !== '';
+  return {
+    name: 'web-analytics',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (!enabled || /(^|\/)app\/index\.html$/.test(ctx.path)) return html;
+        return [{
+          tag: 'script',
+          attrs: {
+            type: 'module',
+            src: 'https://static.cloudflareinsights.com/beacon.min.js',
+            'data-cf-beacon': JSON.stringify({ token: WEB_ANALYTICS_TOKEN }),
+          },
+          injectTo: 'body',
+        }];
+      },
+    },
+  };
+}
+
 function thirdPartyLicenses(): Plugin {
   return {
     ...license({
@@ -128,6 +162,7 @@ export default defineConfig({
     appRouteFallback(),
     thirdPartyLicenses(),
     noindexOutsideProduction(),
+    webAnalytics(),
     VitePWA({
       registerType: 'autoUpdate',
       // The service worker is served from <base>sw.js but only controls the app.
